@@ -47,12 +47,13 @@
   // ------------------------------------------------------------ standings: games or sets, then tie-breaks. No football points.
   function matchWinner(L, m) { if (!m.b_id) return "a"; if (isTennisSet(L) && m.a_sets !== m.b_sets) return m.a_sets > m.b_sets ? "a" : "b"; var a = m.a_games, b = m.b_games; return a > b ? "a" : b > a ? "b" : null; }
   function standings(L, parts, matches) {
-    var S = {}; parts.filter(function (p) { return !p.withdrawn; }).forEach(function (p) { S[p.id] = { p: p, pl: 0, w: 0, l: 0, sw: 0, sl: 0, gw: 0, gl: 0 }; });
+    var S = {}; parts.forEach(function (p) { S[p.id] = { p: p, wd: !!p.withdrawn, pl: 0, w: 0, l: 0, sw: 0, sl: 0, gw: 0, gl: 0 }; });
     var done = matches.filter(function (m) { return m.b_id && (m.status === "confirmed" || m.status === "walkover") && m.a_games != null; });
     done.forEach(function (m) {
       var A = S[m.a_id], B = S[m.b_id]; if (!A || !B) return; A.pl++; B.pl++; A.gw += m.a_games; A.gl += m.b_games; B.gw += m.b_games; B.gl += m.a_games; A.sw += m.a_sets; A.sl += m.b_sets; B.sw += m.b_sets; B.sl += m.a_sets;
       var w = matchWinner(L, m); if (w === "a") { A.w++; B.l++; } else if (w === "b") { B.w++; A.l++; }
     });
+    if (L.format === "swiss") matches.forEach(function (m) { if (m.b_id || m.status !== "confirmed") return; var A = S[m.a_id]; if (!A) return; A.pl++; A.w++; A.gw += m.a_games || 0; A.gl += m.b_games || 0; A.sw += m.a_sets || 0; A.sl += m.b_sets || 0; });
     var rows = Object.keys(S).map(function (k) { return S[k]; }), bySets = L.rank_by === "sets" && isTennisSet(L);
     var primary = function (r) { return bySets ? r.sw : r.gw; };
     rows.sort(function (a, b) { return primary(b) - primary(a); });
@@ -67,7 +68,7 @@
       }
       out = out.concat(grp); i = j;
     }
-    return out;
+    return out.filter(function (r) { return !r.wd; }).concat(out.filter(function (r) { return r.wd; }));
   }
 
   // ------------------------------------------------------------ start / routing
@@ -218,7 +219,7 @@
     if (open && L.approval === "approved") html += '<div class="box"><b>Join this league</b>' + (ME.id ? (mine ? '<div class="muted">You are entered ✓</div>' : '<div class="g2" style="margin-top:6px"><input id="j-name" value="' + h(L.participant_type === "pairs" ? ME.name + " & " : ME.name) + '" placeholder="' + (L.participant_type === "pairs" ? "You & your partner" : "Your name") + '"><button class="btn btn-primary" id="join">Enter</button></div>') : '<div><a class="btn btn-primary" href="auth.html">Sign in to enter</a></div>') + "</div>";
     if (L.format !== "knockout" || L.status !== "open") {
       html += '<div class="box"><h3 style="margin:0 0 8px">Table</h3>' + (st.length ? '<div style="overflow:auto"><table class="st"><thead><tr><th>#</th><th>' + (L.participant_type === "pairs" ? "Pair" : "Player") + '</th><th class="n">P</th><th class="n">W</th><th class="n">L</th>' + (tennis ? '<th class="n">Sets</th>' : "") + '<th class="n">Games</th><th class="n">+/−</th></tr></thead><tbody>' + st.map(function (r, i) {
-        var gd = r.gw - r.gl; return '<tr class="' + (i === 0 && L.status === "finished" ? "top" : "") + '"><td>' + (i + 1) + "</td><td>" + h(r.p.name) + '</td><td class="n">' + r.pl + '</td><td class="n">' + r.w + '</td><td class="n">' + r.l + "</td>" + (tennis ? '<td class="n">' + r.sw + "–" + r.sl + "</td>" : "") + '<td class="n"><b>' + (bySets ? "" : "") + r.gw + "</b>–" + r.gl + '</td><td class="n">' + (gd > 0 ? "+" : "") + gd + "</td></tr>"; }).join("") + '</tbody></table></div><div class="muted small" style="margin-top:6px">P = matches played, W/L = matches won/lost' + (tennis ? ", Sets = sets won–lost" : "") + ", Games = games won–lost, +/− = game difference. Only confirmed scores count. " + (bySets ? "Ranked by sets won; ties by set difference, game difference, games won, then head-to-head." : "Ranked by games won; ties by head-to-head, game difference" + (tennis ? ", then set difference" : "") + ".") + "</div>" : '<div class="muted">Nobody has entered yet.</div>') + "</div>";
+        var gd = r.gw - r.gl; return '<tr class="' + (i === 0 && L.status === "finished" ? "top" : "") + '"><td>' + (r.wd ? "–" : i + 1) + "</td><td>" + h(r.p.name) + (r.wd ? ' <span class="pill p-st">withdrew</span>' : "") + '</td><td class="n">' + r.pl + '</td><td class="n">' + r.w + '</td><td class="n">' + r.l + "</td>" + (tennis ? '<td class="n">' + r.sw + "–" + r.sl + "</td>" : "") + '<td class="n"><b>' + (bySets ? "" : "") + r.gw + "</b>–" + r.gl + '</td><td class="n">' + (gd > 0 ? "+" : "") + gd + "</td></tr>"; }).join("") + '</tbody></table></div><div class="muted small" style="margin-top:6px">P = matches played, W/L = matches won/lost' + (tennis ? ", Sets = sets won–lost" : "") + ", Games = games won–lost, +/− = game difference. Only confirmed scores count. " + (bySets ? "Ranked by sets won; ties by set difference, game difference, games won, then head-to-head." : "Ranked by games won; ties by head-to-head, game difference" + (tennis ? ", then set difference" : "") + ".") + "</div>" : '<div class="muted">Nobody has entered yet.</div>') + "</div>";
     } else html += '<div class="box"><h3 style="margin:0 0 8px">Entered (' + P.length + ')</h3>' + (P.map(function (p) { return h(p.name); }).join(" · ") || "Nobody yet.") + "</div>";
     if (L.format !== "knockout" && P.length >= 3 && M.some(function (m) { return m.status === "confirmed" || m.status === "walkover"; })) {
       var cell = {}; M.forEach(function (m) { if (!(m.status === "confirmed" || m.status === "walkover") || !m.b_id) return; cell[m.a_id + ">" + m.b_id] = m.a_games; cell[m.b_id + ">" + m.a_id] = m.b_games; });
@@ -233,16 +234,17 @@
           var A = h(name[m.a_id] || "?"), B = m.b_id ? h(name[m.b_id] || "?") : "<i>bye</i>";
           var repSide = m.reported_by && P.filter(function (p) { return p.id === m.a_id && p.user_id === m.reported_by; }).length ? "a" : "b";
           var left = Math.max(0, Math.round((new Date(m.reported_at || 0).getTime() + L.confirm_hours * 36e5 - Date.now()) / 36e5));
-          var status = m.status === "reported" ? '<span class="pill p-pend">Waiting for confirmation · auto in ' + left + "h</span>" : m.status === "disputed" ? '<span class="pill p-pend">Disputed' + (m.dispute_note ? ": " + h(m.dispute_note) : "") + "</span>" : m.status === "walkover_claim" ? '<span class="pill p-pend">Walkover claimed</span>' : m.status === "walkover" ? '<span class="pill p-st">Walkover</span>' : "";
+          var status = m.status === "reported" ? '<span class="pill p-pend">Waiting for confirmation · auto in ' + left + "h</span>" : m.status === "disputed" ? '<span class="pill p-pend">Disputed' + (m.dispute_note ? ": " + h(m.dispute_note) : "") + "</span>" : m.status === "walkover_claim" ? '<span class="pill p-pend">Walkover claimed</span>' : m.status === "walkover" ? '<span class="pill p-st">Walkover</span>' : m.status === "void" ? '<span class="pill p-st">Cancelled</span>' : !m.b_id ? '<span class="pill p-st">Bye</span>' : "";
           var acts = "";
           if (m.b_id) {
             if (m.status === "scheduled" || m.status === "disputed") { if (isMine || can) acts += '<button data-score="' + m.id + '">Enter score</button>'; if (isMine && m.due_at && new Date(m.due_at) < new Date() && m.status === "scheduled") acts += '<button data-wo="' + m.id + '">Claim walkover</button>'; }
             if (m.status === "reported") { var iAmReporter = m.reported_by === ME.id; if (iAmReporter) acts += '<button data-cancel="' + m.id + '">Withdraw my score</button>'; else if (isMine) acts += '<button class="go" data-ok="' + m.id + '">Confirm</button><button class="no" data-dis="' + m.id + '">Dispute</button>'; if (can) acts += '<button data-score="' + m.id + '">Correct</button><button class="go" data-ok="' + m.id + '">Approve</button>'; }
             if ((m.status === "confirmed" || m.status === "walkover") && can) acts += '<button data-score="' + m.id + '">Edit</button>';
             if (m.status === "walkover_claim" && can) acts += '<button class="go" data-woy="' + m.id + '">Approve walkover</button><button class="no" data-won="' + m.id + '">Reject</button>';
+            if (can) { if (["scheduled", "disputed", "reported", "walkover_claim"].indexOf(m.status) >= 0) acts += '<button data-wom="' + m.id + '">Walkover</button>'; if (["confirmed", "walkover", "void"].indexOf(m.status) >= 0) acts += '<button data-reset="' + m.id + '">Reset</button>'; }
           }
           var score = (m.status === "confirmed" || m.status === "walkover" || m.status === "reported") && m.sets && m.sets.length ? h(scoreText(L, m)) : "v";
-          return '<div class="mt" data-m="' + m.id + '" style="flex-wrap:wrap"><div class="t">' + (wn === "a" ? '<b class="w">' + A + "</b>" : A) + '</div><div class="sc" style="min-width:90px">' + score + '</div><div class="t r">' + (wn === "b" ? '<b class="w">' + B + "</b>" : B) + '</div><div style="flex-basis:100%;display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span class="muted small">' + (m.due_at ? fmtDT(m.due_at) : "No date yet") + (m.court ? " · " + h(m.court) : "") + (m.proof_path ? ' · <a href="#" data-proof="' + h(m.proof_path) + '">score photo</a>' : "") + "</span>" + status + '<span class="acts" style="margin:0 0 0 auto">' + acts + (can && m.b_id ? '<button data-edit="' + m.id + '">Edit fixture</button><button class="no" data-delm="' + m.id + '">×</button>' : "") + "</span></div></div>";
+          return '<div class="mt" data-m="' + m.id + '" style="flex-wrap:wrap"><div class="t">' + (wn === "a" ? '<b class="w">' + A + "</b>" : A) + '</div><div class="sc" style="min-width:90px">' + score + '</div><div class="t r">' + (wn === "b" ? '<b class="w">' + B + "</b>" : B) + '</div><div style="flex-basis:100%;display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span class="muted small">' + (m.due_at ? fmtDT(m.due_at) : "No date yet") + (m.court ? " · " + h(m.court) : "") + (m.proof_path ? ' · <a href="#" data-proof="' + h(m.proof_path) + '">score photo</a>' : "") + "</span>" + status + '<span class="acts" style="margin:0 0 0 auto">' + acts + (can ? (m.b_id ? '<button data-edit="' + m.id + '">Edit fixture</button>' : "") + '<button class="no" data-delm="' + m.id + '" title="Remove">×</button>' : "") + "</span></div></div>";
         }).join("");
       }).join("") + "</div>";
     }
@@ -260,12 +262,12 @@
         '<div class="muted small" style="margin-top:6px">Round 1 always uses seeding or a random draw; the method above applies from round 2. Redo and delete only work on the latest round. A restore point is saved first, so nothing is lost for good.</div></div>';
     }
     if (can) {
-      var opts = P.map(function (p) { return '<option value="' + p.id + '">' + h(p.name) + "</option>"; }).join("");
+      var opts = P.filter(function (p) { return !p.withdrawn; }).map(function (p) { return '<option value="' + p.id + '">' + h(p.name) + "</option>"; }).join("");
       html += '<div class="box"><h3 style="margin:0 0 6px">Manage this league</h3><p class="muted small" style="margin:0 0 8px">The person who runs the league, administrators, the executive and Saul can change everything here.</p>' +
-        '<div class="g2"><input id="a-name" placeholder="Add a ' + (L.participant_type === "pairs" ? "pair (Name & Name)" : "player") + '"><button class="btn btn-outline" id="a-add">Add</button></div>' +
-        (P.length ? '<div class="muted small" style="margin-top:8px">' + P.map(function (p) { return h(p.name) + ' <a href="#" data-rm="' + p.id + '" style="color:#b23b2e">remove</a>'; }).join(" · ") + "</div>" : "") +
+        '<div class="g2"><textarea id="a-name" rows="2" placeholder="Add a ' + (L.participant_type === "pairs" ? "pair (Name & Name)" : "player") + ' (one per line to add several)"></textarea><button class="btn btn-outline" id="a-add">Add</button></div>' +
+        (P.length ? '<div class="muted small" style="margin-top:8px;line-height:2">' + P.map(function (p) { var has = M.some(function (m) { return m.a_id === p.id || m.b_id === p.id; }); return (p.withdrawn ? '<span style="text-decoration:line-through;opacity:.7">' + h(p.name) + "</span> (withdrew) " : h(p.name) + " ") + (p.withdrawn ? '<a href="#" data-re="' + p.id + '">bring back</a>' : has ? '<a href="#" data-wd="' + p.id + '" style="color:#b23b2e">withdraw</a>' : '<a href="#" data-rm="' + p.id + '" style="color:#b23b2e">remove</a>'); }).join(" · ") + '</div><div class="muted small">Withdraw keeps a player\'s results and history and lets you bring them back. Remove is only for players with no matches yet.</div>' : "") +
         '<div class="acts">' + (!M.length && L.approval === "approved" ? '<button class="go" id="gen">' + (L.format === "swiss" ? "Pair round 1" : "Create the fixtures automatically") + '</button>' : "") + '<button id="settings">League settings</button><button class="no" id="del">Delete this league</button></div>' +
-        (P.length > 1 ? '<h4 style="margin:14px 0 4px">Add a fixture by hand' + (L.format === "swiss" ? " (any round, including a new one)" : "") + '</h4><div class="g2"><select id="f-a">' + opts + '</select><select id="f-b">' + opts + '</select></div><div class="g2" style="margin-top:6px"><input id="f-round" type="number" min="1" placeholder="Round (e.g. 1)" value="' + (M.length ? Math.max.apply(null, M.map(function (m) { return m.round; })) : 1) + '"><input id="f-due" type="datetime-local"></div><div class="g2" style="margin-top:6px"><input id="f-court" placeholder="Court (optional)"><button class="btn btn-outline" id="f-add">Add fixture</button></div>' : "") + "</div>";
+        (P.length > 1 ? '<h4 style="margin:14px 0 4px">Add a fixture by hand' + (L.format === "swiss" ? " (any round, including a new one)" : "") + '</h4><div class="g2"><select id="f-a">' + opts + '</select><select id="f-b">' + opts + '</select></div><div class="g2" style="margin-top:6px"><input id="f-round" type="number" min="1" placeholder="Round (e.g. 1)" value="' + (M.length ? Math.max.apply(null, M.map(function (m) { return m.round; })) : 1) + '"><input id="f-due" type="datetime-local"></div><div class="g2" style="margin-top:6px"><input id="f-court" placeholder="Court (optional)"><button class="btn btn-outline" id="f-add">Add fixture</button></div>' : "") + (L.format === "swiss" && P.length ? '<h4 style="margin:14px 0 4px">Give a bye</h4><div class="muted small">A bye counts as a walkover win for that round.</div><div class="g2" style="margin-top:6px"><select id="b-p">' + opts + '</select><input id="b-round" type="number" min="1" placeholder="Round" value="' + (M.length ? Math.max.apply(null, M.map(function (m) { return m.round; })) : 1) + '"></div><button class="btn btn-outline" id="b-add" style="margin-top:6px">Give a bye</button>' : "") + "</div>";
     }
     root.innerHTML = html;
     var on = function (id2, fn) { var n = $(id2); if (n) n.onclick = fn; }, again = function () { viewLeague(id); };
@@ -274,7 +276,8 @@
     on("appr", async function () { var x = await sb.rpc("approve_league", { p_league: id, p_ok: true }); toast(x.error ? x.error.message : "Approved ✓", x.error ? "error" : "info"); again(); });
     on("rej", async function () { var x = await sb.rpc("approve_league", { p_league: id, p_ok: false }); toast(x.error ? x.error.message : "Rejected."); again(); });
     on("join", async function () { var x = await sb.rpc("join_league", { p_league: id, p_name: $("j-name").value }); toast(x.error ? x.error.message : x.data, x.error ? "error" : "info"); again(); });
-    on("a-add", async function () { var v = $("a-name").value.trim(); if (!v) return; var x = await sb.from("league_participants").insert({ league_id: id, name: v, seed: P.length + 1 }); if (x.error) return toast(/duplicate|unique/i.test(x.error.message) ? "That name is already entered." : x.error.message, "error"); again(); });
+    on("a-add", async function () { var names = $("a-name").value.split("\n").map(function (x) { return x.trim(); }).filter(Boolean); if (!names.length) return; var rows = names.map(function (v, k) { return { league_id: id, name: v.slice(0, 80), seed: P.length + k + 1 }; }); var x = await sb.from("league_participants").insert(rows); if (x.error) return toast(/duplicate|unique/i.test(x.error.message) ? "One of those names is already entered. If they withdrew, use bring back." : x.error.message, "error"); if (L.status === "in_progress") toast(names.length > 1 ? "Players added. They join from the next round." : "Added. They join from the next round, or add a fixture by hand to put them in this one."); again(); });
+    on("b-add", async function () { var pid = $("b-p").value, rnd = +$("b-round").value || 1; if (M.some(function (m) { return m.round === rnd && m.status !== "void" && (m.a_id === pid || m.b_id === pid); }) && !confirm((name[pid] || "That player") + " already plays in round " + rnd + ". Give a bye anyway?")) return; var x = await sb.rpc("league_add_bye", { p_league: id, p_round: rnd, p_participant: pid }); toast(x.error ? x.error.message : "Bye given ✓", x.error ? "error" : "info"); again(); });
     on("gen", async function () { var x = await sb.rpc("generate_league_fixtures", { p_league: id }); toast(x.error ? x.error.message : x.data, x.error ? "error" : "info"); again(); });
     on("del", async function () { if (!confirm("Delete this league and all its results? This cannot be undone.")) return; var x = await sb.from("leagues").delete().eq("id", id); if (x.error) return toast(x.error.message, "error"); window.KR_ACT && window.KR_ACT.log("league deleted", L.name, {}); location.hash = ""; });
     on("f-add", async function () { var a = $("f-a").value, b = $("f-b").value; if (a === b) return toast("Choose two different players.", "warn"); var due = $("f-due").value, rnd = +$("f-round").value || 1, warn = fixtureWarnings(M, null, a, b, rnd, name); if (warn.length && !confirm(warn.join("\n") + "\n\nAdd it anyway?")) return; var x = await sb.from("league_matches").insert({ league_id: id, stage: L.format === "swiss" ? "swiss" : "league", round: rnd, a_id: a, b_id: b, due_at: due ? new Date(due).toISOString() : null, court: $("f-court").value.trim() || null }); if (x.error) return toast(x.error.message, "error"); if (L.status === "open" && L.approval === "approved") await sb.from("leagues").update({ status: "in_progress" }).eq("id", id); toast("Fixture added ✓"); again(); });
@@ -306,7 +309,11 @@
     }
     root.onclick = async function (e) {
       var d = e.target.dataset || {}, mm = function (mid) { return M.filter(function (m) { return m.id === mid; })[0]; };
-      if (d.rm) { e.preventDefault(); if (M.length && !confirm("Fixtures exist. Removing a player here won't change them. Remove anyway?")) return; var x = await sb.from("league_participants").delete().eq("id", d.rm); if (x.error) return toast(x.error.message, "error"); return again(); }
+      if (d.wom) return walkoverModal(L, mm(d.wom), name, again);
+      if (d.reset) { if (!confirm("Put this match back to not played? The score or walkover is cleared. A restore point is saved first.")) return; var rr = await sb.rpc("league_reset_match", { p_match: d.reset }); toast(rr.error ? rr.error.message : rr.data, rr.error ? "error" : "info"); return again(); }
+      if (d.wd) { e.preventDefault(); return withdrawFlow(L, P.filter(function (x) { return x.id === d.wd; })[0], M, again); }
+      if (d.re) { e.preventDefault(); var rx = await sb.rpc("league_reinstate_player", { p_participant: d.re }); toast(rx.error ? rx.error.message : rx.data, rx.error ? "error" : "info"); return again(); }
+      if (d.rm) { e.preventDefault(); if (M.some(function (m) { return m.a_id === d.rm || m.b_id === d.rm; })) return toast("This player has matches. Use withdraw so their results are kept.", "warn"); var x = await sb.from("league_participants").delete().eq("id", d.rm); if (x.error) return toast(x.error.message, "error"); return again(); }
       if (d.score) return scoreModal(L, mm(d.score), name, can, again);
       if (d.ok) { var r = await sb.rpc("respond_league_result", { p_match: d.ok, p_accept: true }); toast(r.error ? r.error.message : r.data, r.error ? "error" : "info"); return again(); }
       if (d.dis) { var why = prompt("Why do you disagree with the score? (the league admin will see this)"); if (why === null) return; var r2 = await sb.rpc("respond_league_result", { p_match: d.dis, p_accept: false, p_note: why }); toast(r2.error ? r2.error.message : r2.data, r2.error ? "error" : "info"); return again(); }
@@ -317,6 +324,29 @@
       if (d.edit) return fixtureModal(L, mm(d.edit), P, M, again);
       if (d.proof) { e.preventDefault(); var u = await sb.storage.from("league-proofs").createSignedUrl(d.proof, 120); if (u.error) return toast("Could not open the photo.", "error"); window.open(u.data.signedUrl, "_blank", "noopener"); }
     };
+  }
+  function choiceModal(title, text, buttons) {
+    return new Promise(function (resolve) {
+      var old = $("ch-modal"); if (old) old.remove();
+      var box = document.createElement("div"); box.id = "ch-modal"; box.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:12px";
+      box.innerHTML = '<div style="background:#fff;border-radius:16px;max-width:440px;width:100%;padding:16px;font:15px/1.45 system-ui,sans-serif"><b style="font-size:1.05rem">' + h(title) + '</b><p class="muted" style="margin:6px 0 10px">' + h(text) + '</p><div class="acts" style="flex-direction:column;align-items:stretch">' + buttons.map(function (b, i) { return '<button class="' + (b.cls || "") + '" data-i="' + i + '" style="padding:11px 14px;text-align:left">' + h(b.label) + "</button>"; }).join("") + '<button data-i="-1" style="padding:11px 14px">Back</button></div></div>';
+      document.body.appendChild(box);
+      box.addEventListener("click", function (e) { var t = e.target.closest("[data-i]"); if (!t && e.target !== box) return; box.remove(); resolve(t && +t.dataset.i >= 0 ? buttons[+t.dataset.i].value : null); });
+    });
+  }
+  async function walkoverModal(L, m, name, done) {
+    var A = name[m.a_id] || "Player 1", B = name[m.b_id] || "Player 2";
+    var v = await choiceModal("Walkover", A + " v " + B + ". Who gets the win?", [{ label: A + " wins by walkover", value: "a", cls: "go" }, { label: B + " wins by walkover", value: "b", cls: "go" }, { label: "Cancel the match (it does not count for anyone)", value: "void", cls: "no" }]);
+    if (!v) return;
+    var x = v === "void" ? await sb.rpc("league_void_match", { p_match: m.id }) : await sb.rpc("league_set_walkover", { p_match: m.id, p_winner: v === "a" ? m.a_id : m.b_id });
+    toast(x.error ? x.error.message : v === "void" ? "Match cancelled." : "Walkover recorded ✓", x.error ? "error" : "info"); done();
+  }
+  async function withdrawFlow(L, p, M, done) {
+    var open = M.filter(function (m) { return m.b_id && (m.a_id === p.id || m.b_id === p.id) && ["scheduled", "disputed", "reported", "walkover_claim"].indexOf(m.status) >= 0; }).length;
+    var v = await choiceModal("Withdraw " + p.name + "?", "Their played matches stay on record and in the table, marked as withdrawn. You can bring them back later." + (open ? " They have " + open + " unplayed match" + (open === 1 ? "" : "es") + ". What should happen to " + (open === 1 ? "it" : "them") + "?" : ""),
+      open ? [{ label: "Opponents get walkover wins", value: "walkover", cls: "go" }, { label: "Cancel those matches", value: "void" }] : [{ label: "Withdraw " + p.name, value: "walkover", cls: "go" }]);
+    if (!v) return;
+    var x = await sb.rpc("league_withdraw_player", { p_participant: p.id, p_open: v }); toast(x.error ? x.error.message : x.data, x.error ? "error" : "info"); done();
   }
   function fixtureWarnings(M, self, a, b, rnd, name) {
     var w = [];
