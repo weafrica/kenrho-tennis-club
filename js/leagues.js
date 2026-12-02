@@ -242,6 +242,19 @@
         }).join("");
       }).join("") + "</div>";
     }
+    var swissInfo = null;
+    if (can && L.format === "swiss" && L.approval === "approved" && M.length) {
+      var rs = {}; M.forEach(function (m) { if (m.status === "void") return; var o = rs[m.round] = rs[m.round] || { n: 0, done: 0 }; if (m.b_id) { o.n++; if (m.status === "confirmed" || m.status === "walkover") o.done++; } });
+      var rk = Object.keys(rs).map(Number).sort(function (a, b) { return a - b; }), last = rk.length ? rk[rk.length - 1] : 0, lo = rs[last] || { n: 0, done: 0 }, left = lo.n - lo.done;
+      var planned = L.swiss_rounds || null, finishedAll = planned && last >= planned && left === 0;
+      swissInfo = { last: last, left: left, planned: planned };
+      html += '<div class="box" style="border-color:#bcd3a0"><h3 style="margin:0 0 4px">Swiss rounds</h3><div class="muted small" style="margin-bottom:8px">Round ' + last + " of " + (planned || "as many as you like") + ". " + (left ? left + " match" + (left === 1 ? "" : "es") + " in round " + last + " still to be played." : "Round " + last + " is complete.") + "</div>" +
+        (finishedAll && L.status !== "finished" ? '<div class="box" style="background:#e8f6da;margin:0 0 10px"><b>All ' + planned + ' rounds are done.</b> You can finish the league now, or add another round below.</div>' : "") +
+        '<div class="g2"><div><label class="l">Number of rounds (blank = open-ended)</label><input id="sw-n" type="number" min="1" max="40" value="' + (planned || "") + '"></div><div><label class="l">Pairing method for a redo</label><select id="sw-m"><option value="">League default</option><option value="seed">By seeding</option><option value="random">Random draw</option></select></div></div>' +
+        '<div class="acts"><button id="sw-save">Save number of rounds</button><button class="go" id="sw-next">Pair round ' + (last + 1) + '</button><button id="sw-redo">Redo round ' + last + '</button><button class="no" id="sw-del">Delete round ' + last + '</button>' +
+        (L.status === "finished" ? '<button id="sw-reopen">Reopen league</button>' : '<button id="sw-fin">Finish league</button>') + '</div>' +
+        '<div class="muted small" style="margin-top:6px">Redo and delete only work on the latest round. A restore point is saved first, so nothing is lost for good.</div></div>';
+    }
     if (can) {
       var opts = P.map(function (p) { return '<option value="' + p.id + '">' + h(p.name) + "</option>"; }).join("");
       html += '<div class="box"><h3 style="margin:0 0 6px">Manage this league</h3><p class="muted small" style="margin:0 0 8px">The person who runs the league, administrators, the executive and Saul can change everything here.</p>' +
@@ -262,6 +275,31 @@
     on("del", async function () { if (!confirm("Delete this league and all its results? This cannot be undone.")) return; var x = await sb.from("leagues").delete().eq("id", id); if (x.error) return toast(x.error.message, "error"); window.KR_ACT && window.KR_ACT.log("league deleted", L.name, {}); location.hash = ""; });
     on("f-add", async function () { var a = $("f-a").value, b = $("f-b").value; if (a === b) return toast("Choose two different players.", "warn"); var due = $("f-due").value; var x = await sb.from("league_matches").insert({ league_id: id, stage: "league", round: +$("f-round").value || 1, a_id: a, b_id: b, due_at: due ? new Date(due).toISOString() : null, court: $("f-court").value.trim() || null }); if (x.error) return toast(x.error.message, "error"); toast("Fixture added ✓"); again(); });
     on("settings", function () { settingsModal(L, again); });
+    if (swissInfo) {
+      var SW = swissInfo, swErr = function (x) { toast(x.error ? x.error.message : x.data, x.error ? "error" : "info"); again(); };
+      on("sw-save", async function () { var v = $("sw-n").value.trim() ? +$("sw-n").value : null; if (v !== null && (v < 1 || v > 40 || v < SW.last)) return toast("Choose a number between " + Math.max(1, SW.last) + " and 40, or leave it blank.", "warn"); var x = await sb.from("leagues").update({ swiss_rounds: v }).eq("id", id); toast(x.error ? x.error.message : "Saved ✓", x.error ? "error" : "info"); again(); });
+      on("sw-next", async function () {
+        if (SW.left > 0 && !confirm("Round " + SW.last + " still has " + SW.left + " unplayed match" + (SW.left === 1 ? "" : "es") + ". Unplayed matches do not count when pairing. Pair the next round anyway?")) return;
+        if (SW.planned && SW.last >= SW.planned && !confirm("This goes past the " + SW.planned + " rounds you planned. The total will go up to " + (SW.last + 1) + ". Continue?")) return;
+        swErr(await sb.rpc("swiss_pair_round", { p_league: id, p_round: SW.last + 1, p_method: null }));
+      });
+      on("sw-redo", async function () {
+        var method = $("sw-m").value || null, call = function (force) { return sb.rpc("swiss_redo_round", { p_league: id, p_round: SW.last, p_force: force, p_method: method }); };
+        if (!confirm("Pair round " + SW.last + " again? The current pairings are replaced.")) return;
+        var x = await call(false);
+        if (x.error && /already has results/i.test(x.error.message)) { if (!confirm("Round " + SW.last + " already has results. Redoing it deletes those results too. Redo anyway?")) return; x = await call(true); }
+        swErr(x);
+      });
+      on("sw-del", async function () {
+        var call = function (force) { return sb.rpc("swiss_delete_round", { p_league: id, p_round: SW.last, p_force: force }); };
+        if (!confirm("Delete round " + SW.last + "?")) return;
+        var x = await call(false);
+        if (x.error && /already has results/i.test(x.error.message)) { if (!confirm("Round " + SW.last + " already has results. Delete the round and its results?")) return; x = await call(true); }
+        swErr(x);
+      });
+      on("sw-fin", async function () { if (!confirm("Finish this league? You can reopen it later.")) return; var x = await sb.rpc("finish_league", { p_league: id }); toast(x.error ? x.error.message : "League finished 🏆", x.error ? "error" : "info"); again(); });
+      on("sw-reopen", async function () { var x = await sb.rpc("reopen_league", { p_league: id }); toast(x.error ? x.error.message : "League reopened.", x.error ? "error" : "info"); again(); });
+    }
     root.onclick = async function (e) {
       var d = e.target.dataset || {}, mm = function (mid) { return M.filter(function (m) { return m.id === mid; })[0]; };
       if (d.rm) { e.preventDefault(); if (M.length && !confirm("Fixtures exist. Removing a player here won't change them. Remove anyway?")) return; var x = await sb.from("league_participants").delete().eq("id", d.rm); if (x.error) return toast(x.error.message, "error"); return again(); }
