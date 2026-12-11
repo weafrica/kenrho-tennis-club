@@ -129,11 +129,11 @@ document.addEventListener("DOMContentLoaded", async () => {
   const g = await window.KR_guard("staff"); if (!g) return; const me = g.profile;
   if (!(me.role === "treasurer" || (me.email || "").toLowerCase() === "saulestoo@gmail.com")) { location.href = "admin.html"; return; }
   $("who").textContent = me.full_name || me.email; $("btn-sign-out").onclick = window.KR_signOut;
-  const { data } = await window.sb.from("seasons").select("*").order("starts_on", { ascending: false }); SEASONS = data || [];
-  if (!SEASONS.length) { $("out").innerHTML = `<div class="alert alert-error">No seasons found.</div>`; return; }
-  const now = ymd(new Date()), yy = parse(now).getUTCFullYear() - (parse(now).getUTCMonth() < 6 ? 1 : 0), lbl = `${yy}-${yy + 1}`;
-  if (!SEASONS.some((x) => x.label === lbl)) SEASONS.unshift({ id: "fy-" + lbl, label: lbl, starts_on: `${yy}-07-01`, ends_on: `${yy + 1}-06-30`, virtual: true });   // the current financial year, even before its season is opened
-  FY = SEASONS.find((x) => now >= x.starts_on && now <= x.ends_on) || SEASONS[0]; if (now >= FY.starts_on && now <= FY.ends_on) { const m = (parse(now).getUTCFullYear() - parse(FY.starts_on).getUTCFullYear()) * 12 + parse(now).getUTCMonth() - parse(FY.starts_on).getUTCMonth(); PER = Math.max(0, Math.min(11, m - 1)); }
+  // The financial year is 1 July to 30 June. It is worked out from the date and does not depend on the membership seasons (which run 1 January to 31 December).
+  const { data } = await window.sb.from("seasons").select("starts_on").order("starts_on", { ascending: true });
+  const now = ymd(new Date()), fyYear = (d) => parse(d).getUTCFullYear() - (parse(d).getUTCMonth() < 6 ? 1 : 0), yy = fyYear(now), first = data && data.length ? Math.min(fyYear(data[0].starts_on), yy) : yy;
+  SEASONS = []; for (let y = yy; y >= first; y--) SEASONS.push({ id: "fy-" + y + "-" + (y + 1), label: `${y}-${y + 1}`, starts_on: `${y}-07-01`, ends_on: `${y + 1}-06-30` });
+  FY = SEASONS[0]; { const m = (parse(now).getUTCFullYear() - parse(FY.starts_on).getUTCFullYear()) * 12 + parse(now).getUTCMonth() - parse(FY.starts_on).getUTCMonth(); PER = Math.max(0, Math.min(11, m - 1)); }
   window.sb.rpc("ensure_period_records").then(() => {}, () => {});   // depreciation + month-end stock sheet, created automatically
   controls(); await load();
   $("fy").addEventListener("change", (e) => { FY = SEASONS.find((x) => x.id === e.target.value); PER = 0; controls(); load(); });

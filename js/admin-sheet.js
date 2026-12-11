@@ -134,12 +134,6 @@ document.addEventListener("DOMContentLoaded", async () => {
   const paintSeasons = () => { $("season").innerHTML = SEASONS.map((x) => `<option value="${x.id}"${x.id === SEASON ? " selected" : ""}>Season ${esc(x.label)}${x.is_default ? " · current" : x.status === "closed" ? " · closed" : ""}</option>`).join(""); const c = curSeason(), n = $("season-note"); n.classList.toggle("hidden", !(c.status === "closed")); n.textContent = c.status === "closed" ? `🔒 Season ${c.label} is closed (view only). Switch to the current season to make changes.` : ""; };
   paintSeasons();
   $("season").addEventListener("change", (e) => { SEASON = e.target.value; paintSeasons(); load(); });
-  if (APPOINTER || ME.role === "treasurer") $("btn-newseason").classList.remove("hidden");
-  $("btn-newseason").addEventListener("click", async () => {
-    if (!confirm("Start the next season now? Everyone on the current register moves across (unpaid balances and credits are brought forward) and the current season becomes view-only.")) return;
-    const { data, error } = await window.sb.rpc("start_new_season"); if (error) return window.KR.toast(error.message, "error");
-    const r = await window.sb.from("seasons").select("*").order("starts_on", { ascending: false }); SEASONS = r.data || []; const d = SEASONS.find((x) => x.is_default); SEASON = d ? d.id : SEASON; paintSeasons(); await load(); window.KR.toast(`Season ${data} is open.`);
-  });
   $("btn-sync").addEventListener("click", openSync);
   load();
 });
