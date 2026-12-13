@@ -19,6 +19,28 @@
   function decOf(L) { return L.match_format !== "best_of_3" ? "third_set" : L.set_decider && L.set_decider !== "third_set" ? L.set_decider : L.final_set_match_tiebreak ? "super_tiebreak" : "third_set"; }
   function isTbDec(L) { var d = decOf(L); return L.match_format === "best_of_3" && (d === "tiebreak" || d === "super_tiebreak"); }
   function mtTo(L) { return decOf(L) === "super_tiebreak" ? 10 : L.tiebreak_to; }
+  // ---- league images: shrink a photo in the browser, then store it in the public "league-images" folder (one sub-folder per league)
+  function shrinkImage(file, maxSide) {
+    return new Promise(function (res, rej) {
+      if (!file || !/^image\//.test(file.type)) return rej(new Error("Please choose a picture (JPG, PNG or WebP)."));
+      if (file.size > 20 * 1024 * 1024) return rej(new Error("That picture is too big. Choose one under 20 MB."));
+      var url = URL.createObjectURL(file), img = new Image();
+      img.onload = function () {
+        var sc = Math.min(1, maxSide / Math.max(img.width, img.height)), c = document.createElement("canvas"); c.width = Math.max(1, Math.round(img.width * sc)); c.height = Math.max(1, Math.round(img.height * sc));
+        var g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+        c.toBlob(function (b) { b ? res(b) : rej(new Error("Could not prepare that picture.")); }, "image/jpeg", 0.86);
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); rej(new Error("The browser could not read that picture.")); };
+      img.src = url;
+    });
+  }
+  function leagueImagePath(url) { var k = String(url || "").indexOf("/league-images/"); return k < 0 ? null : decodeURIComponent(String(url).slice(k + 15).split("?")[0]); }
+  async function uploadLeagueImage(leagueId, file) {
+    var blob = await shrinkImage(file, 1400), path = leagueId + "/banner-" + Date.now() + ".jpg";
+    var up = await sb.storage.from("league-images").upload(path, blob, { contentType: "image/jpeg", cacheControl: "31536000", upsert: false });
+    if (up.error) throw new Error(/row-level security|policy|not allowed|permission/i.test(up.error.message) ? "You do not have permission to change this league's picture." : up.error.message);
+    return sb.storage.from("league-images").getPublicUrl(path).data.publicUrl;
+  }
   function rankText(L, tennis) { if (L.rank_by === "ratio") return "Ranked by win ratio (matches won ÷ matches played), then matches won, head-to-head and game difference."; return "Ranked by points (" + (L.points_win || 0) + " for a win" + (L.points_loss ? ", " + L.points_loss + " for a loss" : "") + "), then head-to-head, game difference" + (tennis ? " and set difference" : "") + "."; }
   function tbOk(a, b, to) { var hi = Math.max(a, b), lo = Math.min(a, b); return a >= 0 && b >= 0 && hi >= to && ((hi === to && lo <= to - 2) || (hi > to && hi - lo === 2)); }
   function validate(L, sets) {
@@ -145,6 +167,7 @@
       scoringFields() +
       '<div class="g2"><div><label class="l">Entries close (optional)</label><input id="n-close" type="datetime-local"></div><div><label class="l">First round starts</label><input id="n-start" type="datetime-local"></div></div>' +
       '<div class="g2"><div><label class="l">Days per round</label><input id="n-days" type="number" min="1" value="7"></div><div><label class="l">Venue (optional)</label><input id="n-venue" placeholder="KenRho Park Tennis Club"></div></div>' +
+      '<label class="l">Banner image (optional)</label><input id="n-img" type="file" accept="image/*">' +
       '<label class="l">About / rules (optional)</label><textarea id="n-rules" rows="3" placeholder="Anything players should know…"></textarea>' +
       '<label class="l">Players or pairs already entered (one per line, optional)</label><textarea id="n-names" rows="4" placeholder="Denise &amp; Saul&#10;Karen &amp; Bob"></textarea>' +
       '<label style="display:flex;gap:8px;align-items:center;margin:10px 0"><input type="checkbox" id="n-open" checked style="width:auto"> Let other members enter themselves until it starts</label>' +
@@ -157,8 +180,9 @@
       var args = Object.assign({ p_name: name, p_description: "", p_kind: kind, p_format: $("n-format").value, p_ptype: $("n-pt").value, p_entry_closes: iso($("n-close").value), p_starts: iso($("n-start").value), p_round_hours: Math.max(1, +$("n-days").value || 7) * 24, p_open_reg: $("n-open").checked, p_venue: $("n-venue").value.trim(), p_rules: $("n-rules").value.trim(), p_names: $("n-names").value.split("\n").map(function (x) { return x.trim(); }).filter(Boolean),
         p_swiss_rounds: $("n-format").value === "swiss" ? (+$("n-sw-rounds").value || null) : null, p_swiss_first: $("n-sw-first").value, p_swiss_rematch: $("n-sw-rematch").checked, p_late_entry: $("n-sw-late").checked }, readScoring());
       var r = await sb.rpc("create_league", args); this.disabled = false; if (r.error) return toast(r.error.message, "error");
-      var up = readPoints(); if ($("n-format").value === "swiss") up.swiss_pairing = $("n-sw-pair").value; await sb.from("leagues").update(up).eq("id", r.data);
-      toast(kind === "official" ? "Created — it goes live once the executive approves it." : "League created ✓"); location.hash = "l/" + r.data;
+      var up = readPoints(); if ($("n-format").value === "swiss") up.swiss_pairing = $("n-sw-pair").value; var imgFile = $("n-img") && $("n-img").files[0], imgNote = ""; if (imgFile) { try { up.image_url = await uploadLeagueImage(r.data, imgFile); } catch (e) { imgNote = " The picture could not be added (" + e.message + "). You can add it from the league page."; } }
+      await sb.from("leagues").update(up).eq("id", r.data);
+      toast((kind === "official" ? "Created — it goes live once the executive approves it." : "League created ✓") + imgNote, imgNote ? "warn" : "info"); location.hash = "l/" + r.data;
     };
   }
 
@@ -313,6 +337,7 @@
     var dueNice = function (m) { return new Date(m.due_at).toLocaleString([], { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); };
     var overdueText = function () { return ["*" + L.name + "* – matches still to be played:"].concat(overdue.map(function (m) { return (name[m.a_id] || "?") + " v " + (name[m.b_id] || "?") + " (round " + m.round + ", was due " + dueNice(m) + ")"; })).concat(["Please play and enter the score in the app, or tell the organizer if you cannot play."]).join("\n"); };
     if (overdue.length) html += '<div class="box" style="border-color:#e3b9b0"><h3 style="margin:0 0 4px">Overdue matches (' + overdue.length + ')</h3><div class="muted small" style="margin-bottom:8px">These were due already and have no score. Give a walkover, give more time, or send a reminder.</div>' + overdue.map(function (m) { return '<div class="mt" style="flex-wrap:wrap;gap:6px"><div class="t" style="flex:2;min-width:200px"><b>' + h(name[m.a_id] || "?") + "</b> v <b>" + h(name[m.b_id] || "?") + '</b><div class="muted small">Round ' + m.round + " · was due " + h(dueNice(m)) + " · " + lateBy(m) + '</div></div><div class="acts" style="margin:0"><button data-wom="' + m.id + '">Result</button><button data-ext="' + m.id + '">+3 days</button><button data-edit="' + m.id + '">Edit</button></div></div>'; }).join("") + '<div class="acts" style="margin-top:8px"><button id="od-copy">' + (navigator.share ? "Share reminder" : "Copy reminder") + "</button></div></div>";
+    if (can) html += '<div class="box"><h3 style="margin:0 0 4px">League image</h3><div class="muted small" style="margin-bottom:8px">' + (L.image_url ? "This picture shows at the top of the league page and on the league list." : "Add a picture or poster. It shows at the top of the league page and on the league list.") + '</div><div class="g2"><input id="img-file" type="file" accept="image/*"><div class="acts" style="margin:0"><button class="btn btn-outline" id="img-up">' + (L.image_url ? "Replace" : "Upload") + "</button>" + (L.image_url ? '<button class="no" id="img-rm">Remove</button>' : "") + "</div></div></div>";
     if (can && (M.length || P.length)) html += '<div class="box"><h3 style="margin:0 0 4px">History and restore</h3><div class="muted small" style="margin-bottom:8px">A restore point is saved automatically before every pairing, redo, delete, withdrawal and reset. Going back to one saves the current state first, so you can always undo it.</div><div class="acts"><button id="rp-undo">Undo last change</button><button id="rp-show">Show restore points</button></div><div id="rp-list" style="margin-top:8px"></div><div class="g2" style="margin-top:8px"><input id="rp-name" placeholder="Name a restore point (optional)"><button class="btn btn-outline" id="rp-save">Save one now</button></div></div>';
     if (can) {
       var opts = P.filter(function (p) { return !p.withdrawn; }).map(function (p) { return '<option value="' + p.id + '">' + h(p.name) + "</option>"; }).join("");
@@ -378,6 +403,21 @@
         var buf = await wb.xlsx.writeBuffer(); xlSave(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), base + ".xlsx"); toast("Excel file downloaded ✓");
       } catch (e) { xlSave(new Blob([xlCsv()], { type: "text/csv;charset=utf-8" }), base + ".csv"); toast("The Excel maker could not load, so a plain CSV file was downloaded instead. It opens in Excel too.", "warn"); }
       btn.disabled = false; btn.textContent = old;
+    });
+    on("img-up", async function () {
+      var f = $("img-file").files[0]; if (!f) return toast("Choose a picture first.", "warn");
+      var btn = this, old = btn.textContent; btn.disabled = true; btn.textContent = "Uploading…";
+      try {
+        var url = await uploadLeagueImage(id, f), u = await sb.from("leagues").update({ image_url: url }).eq("id", id); if (u.error) throw new Error(u.error.message);
+        var prev = leagueImagePath(L.image_url); if (prev) sb.storage.from("league-images").remove([prev]);
+        toast("Picture saved ✓"); again();
+      } catch (e) { toast(e.message, "error"); btn.disabled = false; btn.textContent = old; }
+    });
+    on("img-rm", async function () {
+      if (!confirm("Remove the picture from this league?")) return;
+      var u = await sb.from("leagues").update({ image_url: null }).eq("id", id); if (u.error) return toast(u.error.message, "error");
+      var prev = leagueImagePath(L.image_url); if (prev) sb.storage.from("league-images").remove([prev]);
+      toast("Picture removed."); again();
     });
     var sheetWhen = function (m) { return m.due_at ? new Date(m.due_at).toLocaleString([], { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : ""; };
     var sheetFor = function (r) { var ms = M.filter(function (m) { return m.round === r && m.status !== "void"; }); return { real: ms.filter(function (m) { return m.b_id; }), byes: ms.filter(function (m) { return !m.b_id; }) }; };
