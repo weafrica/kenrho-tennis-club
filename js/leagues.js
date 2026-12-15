@@ -240,7 +240,7 @@
     var L = (await sb.from("leagues").select("*").eq("id", id).maybeSingle()).data;
     if (!L) { root.innerHTML = '<div class="box"><b>League not found.</b><div class="acts"><button onclick="location.hash=\'\'">← All leagues</button></div></div>'; return; }
     if (ME.id) await sb.rpc("league_claim_my_player", { p_league: id });
-    var P = (await sb.from("league_participants").select("*").eq("league_id", id).order("seed")).data || [], M = (await sb.from("league_matches").select("*").eq("league_id", id).order("round").order("due_at", { nullsFirst: false }).order("created_at")).data || [];
+    var P = (await sb.from("league_participants").select("*").eq("league_id", id).order("seed")).data || [], M = (await sb.from("league_matches").select("*").eq("league_id", id).order("round").order("due_at", { nullsFirst: false }).order("id")).data || [];
     var can = !!ME.id && (L.created_by === ME.id || ME.exec || ME.admin || ME.tm || ME.email === "saulestoo@gmail.com"), name = {}; P.forEach(function (p) { name[p.id] = p.name; });
     var CT = {}, GL = null;
     if (ME.id) { var ctr = await sb.rpc("league_my_contacts", { p_league: id }); (ctr.data || []).forEach(function (c) { CT[c.match_id] = c; }); var glr = await sb.rpc("league_group_link", { p_league: id }); GL = glr.data || null; }
