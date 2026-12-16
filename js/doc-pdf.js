@@ -21,7 +21,7 @@
     { label: "EFT", on: false }, { label: "Monthly Stop Order", on: false }, { label: "Yoco Machine (Clubhouse)", on: false },
   ];
   const DEFAULT_NOTES_INV = () => [
-    "Proof of payment must be sent to the Club Secretary, Lynette Moleleki, at kenrhoparktennisclub@gmail.com.",
+    "Proof of payment must be sent to the Club Secretary, Saul, at kenrhoparktennisclub@gmail.com.",
     "Membership is valid once payment and completed form are received.",
     "Members agree to abide by club rules and municipal by-laws of Rhodes Park.",
   ];
