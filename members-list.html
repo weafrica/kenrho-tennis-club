@@ -36,7 +36,7 @@
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const g = await window.KR_guard("staff"); if (!g) return; const me = g.profile;
   if (!(["treasurer", "chairman", "admin"].includes(me.role) || (me.email || "").toLowerCase() === "saulestoo@gmail.com")) { location.href = "admin.html"; return; }
-  if (me.role === "treasurer" || me.role === "admin") $("t-reg").classList.remove("hidden");
+  if (me.role === "treasurer" || me.role === "admin" || (me.email || "").toLowerCase() === "saulestoo@gmail.com") $("t-reg").classList.remove("hidden");
   $("who").textContent = me.full_name || me.email; $("btn-sign-out").onclick = window.KR_signOut;
   const [{ data: types }, { data: ss }] = await Promise.all([window.sb.from("membership_types").select("*").order("sort_order"), window.sb.from("seasons").select("*").order("starts_on", { ascending: false })]);
   let SEASON = ((ss || []).find((x) => x.is_default) || (ss || [])[0] || {}).id, ROWS = [];
