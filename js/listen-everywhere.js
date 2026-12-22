@@ -31,7 +31,7 @@
       if (window.KR_READ) window.KR_READ.init(b); else b.textContent = "🔊 Listen";
     });
   }
-  function later() { clearTimeout(timer); timer = setTimeout(function () { (window.requestIdleCallback || setTimeout)(function () { scan(document); }, 200); }, 500); }
+  function later() { clearTimeout(timer); timer = setTimeout(function () { (window.requestIdleCallback ? function (f) { window.requestIdleCallback(f, { timeout: 200 }); } : function (f) { setTimeout(f, 200); })(function () { scan(document); }); }, 500); }
   scan(document);
   new MutationObserver(function (muts) {
     for (var i = 0; i < muts.length; i++) { var t = muts[i].target; if (t && t.closest && t.closest(".kr-listen")) continue; later(); break; }

@@ -37,3 +37,23 @@ window.KR_signOut = async function () {
   await window.sb.auth.signOut();
   window.location.href = "index.html";
 };
+
+// Approved members do not need the "join the club" information. Anything marked data-join-only is hidden for them,
+// and data-member-text swaps a line for a member version. The answer is remembered so there is no flash on the next visit.
+(function () {
+  var els = document.querySelectorAll("[data-join-only],[data-member-text]");
+  if (!els.length) return;
+  var apply = function (member) {
+    els.forEach(function (el) {
+      if (el.hasAttribute("data-join-only")) el.style.display = member ? "none" : "";
+      else if (el.dataset.memberText) { if (!el.dataset.guestText) el.dataset.guestText = el.textContent; el.textContent = member ? el.dataset.memberText : el.dataset.guestText; }
+    });
+  };
+  try { if (localStorage.getItem("kr-member") === "1") apply(true); } catch (e) {}
+  if (!window.KR || !window.KR.currentProfile) return;
+  window.KR.currentProfile().then(function (r) {
+    var p = r && r.profile, member = !!(p && p.status === "approved");
+    try { localStorage.setItem("kr-member", member ? "1" : "0"); } catch (e) {}
+    apply(member);
+  }).catch(function () {});
+})();

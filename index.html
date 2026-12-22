@@ -14,8 +14,9 @@
 <meta name="apple-mobile-web-app-title" content="KenRho Park" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <link rel="stylesheet" href="css/styles.css" />
+<link rel="stylesheet" href="css/home-hub.css" />
 </head>
-<body>
+<body class="has-hub">
 
 <nav class="nav">
   <div class="wrap">
@@ -42,6 +43,83 @@
   </div>
 </nav>
 
+<section class="hub" id="hub" aria-label="Club home" data-no-listen>
+  <div class="wrap">
+
+    <div class="hub-player" id="hub-player">
+      <div class="hp-avatar" id="hp-avatar" aria-hidden="true"><span id="hp-initial">K</span></div>
+      <div class="hp-main">
+        <div class="hub-eyebrow" id="hp-hello">Welcome</div>
+        <div class="hp-name" id="hp-name">Guest player</div>
+        <span class="hp-chip guest" id="hp-chip">Guest</span>
+      </div>
+      <div class="hp-cta"><a class="hub-btn" id="hp-btn" href="auth.html">Sign in</a></div>
+    </div>
+
+    <div class="hub-banners">
+      <div class="hb-track" id="hb-track" tabindex="0" aria-label="Club banners">
+        <a class="hb-slide hb-reserve" href="https://kenrho.vercel.app/reservations">
+          <span class="hb-live"><i></i> Online reservations open</span>
+          <h3>Reserve your court</h3>
+          <p>Six courts, seven days a week, 6am to 6pm. Pick a time and lock it in.</p>
+          <span class="hub-btn">Book now &rarr;</span>
+        </a>
+        <a class="hb-slide hb-leagues" id="hb-leagues" href="leagues.html">
+          <span class="hb-live"><i></i> Leagues &amp; tournaments</span>
+          <h3>Play for the table</h3>
+          <p>Join a league, follow the standings and challenge your club mates.</p>
+          <span class="hub-btn">Open leagues &rarr;</span>
+        </a>
+        <a class="hb-slide hb-join" href="auth.html" data-join-only>
+          <span class="hb-live"><i></i> New players welcome</span>
+          <h3>Join the club</h3>
+          <p>Sign in, pick your category and pay online. Approval is usually the same day.</p>
+          <span class="hub-btn">Join now &rarr;</span>
+        </a>
+        <a class="hb-slide hb-coach" href="coach.html">
+          <span class="hb-live"><i></i> Coaching</span>
+          <h3>Level up your game</h3>
+          <p>Private and group lessons with resident coach Pilate Ngwenya.</p>
+          <span class="hub-btn">See coaching &rarr;</span>
+        </a>
+      </div>
+      <div class="hb-dots" id="hb-dots"></div>
+    </div>
+
+    <div class="hub-tiles" aria-label="Quick links">
+      <a class="tile t-main" href="https://kenrho.vercel.app/reservations"><span class="ti" aria-hidden="true">&#127934;</span><b>Reserve</b><small>Book a court</small></a>
+      <a class="tile" href="leagues.html"><span class="nw">LIVE</span><span class="ti" aria-hidden="true">&#127942;</span><b>Leagues</b><small>Tables &amp; fixtures</small></a>
+      <a class="tile" href="calendar.html"><span class="ti" aria-hidden="true">&#128197;</span><b>Calendar</b><small>Events &amp; matches</small></a>
+      <a class="tile" href="shop.html"><span class="ti" aria-hidden="true">&#128717;&#65039;</span><b>Shop</b><small>Kit &amp; balls</small></a>
+      <a class="tile" href="coach.html"><span class="ti" aria-hidden="true">&#127891;</span><b>Coaching</b><small>Lessons</small></a>
+      <a class="tile" href="fundraiser.html"><span class="ti" aria-hidden="true">&#128154;</span><b>Fundraiser</b><small>Support the club</small></a>
+      <a class="tile" id="tile-member" href="#membership"><span class="ti" aria-hidden="true">&#129706;</span><b>Membership</b><small>Fees &amp; joining</small></a>
+      <a class="tile" href="#news"><span class="ti" aria-hidden="true">&#128227;</span><b>News</b><small>From the committee</small></a>
+      <a class="tile" href="#contact"><span class="ti" aria-hidden="true">&#128222;</span><b>Contact</b><small>Talk to us</small></a>
+    </div>
+
+    <div class="hub-widgets">
+      <div class="hw">
+        <h4>Today at the club</h4>
+        <div class="hw-open" id="hw-open"><span class="lamp"></span><div><div class="big" id="hw-open-big">Courts open</div><div class="sub" id="hw-open-sub">Open 6am to 6pm</div></div></div>
+        <div class="sub" style="margin-top:10px" id="hw-social">Social tennis every Saturday and Sunday from 7:30am.</div>
+      </div>
+      <div class="hw">
+        <h4 id="hw-season-t">Season</h4>
+        <div class="big" id="hw-season-p">0%</div>
+        <div class="sub">of the season played. A new season starts every 1 January.</div>
+        <div class="xp"><i id="hw-xp"></i></div>
+      </div>
+      <div class="hw" style="grid-column:1/-1">
+        <h4>Coming up</h4>
+        <ul id="hw-events"><li><div class="tt">Loading&hellip;</div></li></ul>
+        <div style="margin-top:12px"><a class="hub-btn ghost" href="calendar.html">Open the calendar</a></div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
 <header class="hero">
   <div class="wrap">
     <div>
@@ -49,7 +127,7 @@
       <h1>Six courts, open every day, all levels welcome.</h1>
       <p class="lede">KenRho Park Tennis Club is a friendly community club at Rhodes Park in Kensington, Johannesburg. Courts are open seven days a week from 6am to 6pm, with social tennis every Saturday and Sunday from 7:30am and club teams competing in men's and women's leagues.</p>
       <div class="hero-cta">
-        <a href="auth.html" class="btn btn-primary">Join the club</a>
+        <a href="auth.html" class="btn btn-primary" data-join-only>Join the club</a>
         <a href="#membership" class="btn btn-outline-light">See membership fees</a>
         <a href="https://kenrho.vercel.app/reservations" class="btn btn-outline-light">Reserve a court</a>
       </div>
@@ -97,7 +175,7 @@
       </table>
     </div>
 
-    <div class="flex-between mt-24" style="flex-wrap:wrap;gap:16px;">
+    <div class="flex-between mt-24" style="flex-wrap:wrap;gap:16px;" data-join-only>
       <div>
         <h3 class="mb-0">Ready to join?</h3>
         <p class="muted mb-0">Sign in with Google, pick your category, and pay online.</p>
@@ -106,7 +184,7 @@
       <a href="assets/KenRho_Park_Membership_Form.pdf" download="KenRho-Park-Membership-Form.pdf" type="application/pdf" class="btn btn-outline">&#11015; Download membership form (PDF)</a></div>
     </div>
 
-    <p class="muted small mt-24">Prefer a paper form, or a category not listed here? Download the membership form above, or contact secretary Saul on <a href="tel:+27694362789">069 436 2789</a>. Day visitors are welcome for a one-off hit at R50 per person — the club is cashless, so pay via the Yoco card machine on site.</p>
+    <p class="muted small mt-24"><span data-join-only>Prefer a paper form, or a category not listed here? Download the membership form above, or contact secretary Saul on <a href="tel:+27694362789">069 436 2789</a>.</span> Day visitors are welcome for a one-off hit at R50 per person — the club is cashless, so pay via the Yoco card machine on site.</p>
   </div>
 </section>
 
@@ -189,13 +267,13 @@
     <div class="grid grid-2">
       <div>
         <h2>Come play.</h2>
-        <p class="lede">Have a question before you join? Contact club secretary Saul.</p>
+        <p class="lede" data-member-text="Have a question? Contact club secretary Saul.">Have a question before you join? Contact club secretary Saul.</p>
         <p class="mt-24"><strong>Secretary:</strong> Saul &middot; <a href="tel:+27694362789">069 436 2789</a></p>
         <p><strong>Email:</strong> <a href="mailto:kenrhoparktennisclub@gmail.com">kenrhoparktennisclub@gmail.com</a></p>
         <p><strong>Find us:</strong> Rhodes Park, 6 Langermann Drive, Kensington, Johannesburg — open 6am&ndash;6pm daily, parking on site</p>
         <p><a href="https://www.facebook.com/share/1DgzPfcyXP/?mibextid=wwXIfr" target="_blank" rel="noopener">Facebook</a> &middot; <a href="https://www.instagram.com/kenrhotennisclub?igsh=YnpjcXF6aHlraGoz&utm_source=qr" target="_blank" rel="noopener">Instagram</a></p>
       </div>
-      <div class="card card-dark">
+      <div class="card card-dark" data-join-only>
         <h3>Ready to join?</h3>
         <p class="muted" id="join-blurb">Sign in with your Google account, pay your membership fee, and upload your proof of payment — approval usually happens the same day.</p>
         <button class="btn btn-outline btn-sm" data-read-aloud="join-blurb">🔊 Read aloud</button>
@@ -222,11 +300,20 @@
   <div class="wrap foot-small">&copy; <span id="year"></span> KenRho Park Tennis Club. All rights reserved.</div>
 </footer>
 
+
+<nav class="tabbar" aria-label="Quick navigation">
+  <a href="#hub" class="on"><span class="ti" aria-hidden="true">&#127968;</span>Home</a>
+  <a href="leagues.html"><span class="ti" aria-hidden="true">&#127942;</span>Leagues</a>
+  <a href="https://kenrho.vercel.app/reservations" class="play"><span class="ti" aria-hidden="true">&#127934;</span>Play</a>
+  <a href="calendar.html"><span class="ti" aria-hidden="true">&#128197;</span>Events</a>
+  <a href="auth.html" id="tab-me"><span class="ti" aria-hidden="true">&#128100;</span>Me</a>
+</nav>
 <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/config.js"></script>
 <script src="js/supabaseClient.js"></script>
 <script src="js/site.js"></script>
+<script src="js/home-hub.js"></script>
 <script src="js/content.js"></script>
 <script src="js/support-widget.js"></script>
 <script src="js/read-aloud.js"></script>
