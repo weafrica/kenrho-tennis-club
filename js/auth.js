@@ -1,3 +1,19 @@
+// The sign-in pop-up remembers whether the visitor chose member or guest, and the page they were on.
+function readIntent() {
+  try { const v = JSON.parse(localStorage.getItem("kr-signin-intent") || "null"); return v && Date.now() - v.t < 30 * 60 * 1000 ? v : null; } catch (e) { return null; }
+}
+function takeGuestReturn() {
+  const v = readIntent(); try { localStorage.removeItem("kr-signin-intent"); } catch (e) {}
+  if (!v || v.as !== "guest" || !v.back) return null;
+  try { const u = new URL(v.back); return u.origin === window.location.origin && !/auth\.html/.test(u.pathname) ? u.href : null; } catch (e) { return null; }
+}
+function showChoice() {
+  const as = new URLSearchParams(window.location.search).get("as"), t = document.getElementById("auth-title"), s = document.getElementById("auth-sub");
+  if (!t || !s) return;
+  if (as === "member") { t.textContent = "Sign in as a member"; s.textContent = "Use the Google account linked to your membership. New here? The same button creates your account, and you can join from your dashboard."; }
+  if (as === "guest") { t.textContent = "Continue as a guest"; s.textContent = "Sign in with Google to follow tournaments, bookings and club news. You can join the club any time, and you will come straight back to where you were."; }
+}
+
 async function renderAuthState() {
   const params = new URLSearchParams(window.location.search);
   const { data: { session } } = await window.sb.auth.getSession();
@@ -37,10 +53,10 @@ async function renderAuthState() {
     suspendedEl.classList.remove("hidden");
     return;
   }
-  // pending: still let them into the dashboard in "pending" mode so they can
-  // upload proof of payment — dashboard.html itself checks status and shows
-  // the right screen. We just avoid trapping them here.
-  window.location.href = "dashboard.html";
+  // pending: a guest who chose "Sign in as a guest" goes back to the page they were on.
+  // A member (or anyone else) goes to the dashboard, where they can pay and upload proof of payment.
+  const back = takeGuestReturn();
+  window.location.href = back || "dashboard.html";
 }
 
 async function signInWithGoogle() {
@@ -54,6 +70,7 @@ document.addEventListener("DOMContentLoaded", () => {
   document.querySelectorAll("[data-google-signin]").forEach((b) => b.addEventListener("click", signInWithGoogle));
   const signOutBtn = document.getElementById("btn-sign-out-here");
   if (signOutBtn) signOutBtn.addEventListener("click", window.KR_signOut);
+  showChoice();
   renderAuthState();
   window.sb.auth.onAuthStateChange((_event, _session) => renderAuthState());
 });

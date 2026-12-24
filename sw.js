@@ -1,7 +1,7 @@
 // KenRho Park Tennis Club — service worker
 // Bump this version whenever any cached file changes, so old caches are
 // dropped and clients pick up the new files.
-const CACHE_NAME = "kenrho-shell-v19";
+const CACHE_NAME = "kenrho-shell-v20";
 
 const SHELL_FILES = [
   "index.html",
@@ -13,6 +13,7 @@ const SHELL_FILES = [
   "css/styles.css",
   "css/home-hub.css",
   "js/home-hub.js",
+  "js/signin-popup.js",
   "js/supabaseClient.js",
   "js/site.js",
   "js/auth.js",
