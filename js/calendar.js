@@ -32,12 +32,15 @@
   async function load() {
     var from = new Date(CUR.getFullYear(), CUR.getMonth() - 1, 1).toISOString(), to = new Date(CUR.getFullYear(), CUR.getMonth() + 2, 1).toISOString();
     var ev = await sb.from("club_events").select("*").order("starts_at"), fu = await sb.from("fundraisers").select("title,slug,event_date,time_label,venue,price_label,summary,is_active,kind").eq("is_active", true).eq("kind", "one_day").neq("status", "cancelled").not("event_date", "is", null);
-    var mt = await sb.from("league_matches").select("id,league_id,round,a_id,b_id,due_at,court,status").gte("due_at", from).lt("due_at", to).not("b_id", "is", null);
-    RAW.events = ev.data || []; RAW.fund = fu.data || []; RAW.matches = (mt.data || []).filter(function (m) { return m.status !== "confirmed" && m.status !== "walkover" || true; });
+    var lg = (await sb.rpc("site_leagues")).data || [], ids = lg.map(function (x) { return x.id; });
+    var mt = ids.length ? (await sb.rpc("site_matches", { p_leagues: ids })).data || [] : [];
+    RAW.events = ev.data || []; RAW.fund = fu.data || [];
+    RAW.matches = mt.filter(function (m) { return m.b_id && m.due_at && +new Date(m.due_at) >= +new Date(from) && +new Date(m.due_at) < +new Date(to); });
+    RAW.leagues = {}; lg.forEach(function (x) { RAW.leagues[x.id] = x; }); RAW.names = {};
     var lids = [...new Set(RAW.matches.map(function (m) { return m.league_id; }))];
-    if (lids.length) { var l = await sb.from("leagues").select("id,name,kind,venue,players_only").in("id", lids), p = await sb.from("league_participants").select("id,name,league_id,user_id").in("league_id", lids); RAW.leagues = {}; (l.data || []).forEach(function (x) { RAW.leagues[x.id] = x; }); RAW.names = {}; (p.data || []).forEach(function (x) { RAW.names[x.id] = x.name; });
+    if (lids.length) { var p = await sb.rpc("site_participants", { p_leagues: lids }); (p.data || []).forEach(function (x) { RAW.names[x.id] = x.name; });
       var mine = {}; (p.data || []).forEach(function (x) { if (ME.id && x.user_id === ME.id) mine[x.league_id] = true; });
-      RAW.matches = RAW.matches.filter(function (m) { var lg = RAW.leagues[m.league_id]; return !(lg && lg.players_only) || ME.edit || mine[m.league_id]; }); }
+      RAW.matches = RAW.matches.filter(function (m) { var l = RAW.leagues[m.league_id]; return !(l && l.players_only) || ME.edit || mine[m.league_id]; }); }
     draw();
   }
 

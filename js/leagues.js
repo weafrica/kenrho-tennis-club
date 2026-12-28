@@ -86,7 +86,7 @@
     });
     if (L.format === "swiss") matches.forEach(function (m) { if (m.b_id || m.status !== "confirmed") return; var A = S[m.a_id]; if (!A) return; A.by++; A.pl++; A.w++; A.gw += m.a_games || 0; A.gl += m.b_games || 0; A.sw += m.a_sets || 0; A.sl += m.b_sets || 0; });
     var rows = Object.keys(S).map(function (k) { return S[k]; }), bySets = L.rank_by === "sets" && isTennisSet(L);
-    var byPts = L.rank_by === "points"; rows.forEach(function (r) { r.pts = r.w * (L.points_win || 0) + r.d * (L.points_draw || 0) + r.l * (L.points_loss || 0); }); var byRatio = L.rank_by === "ratio"; rows.forEach(function (r) { r.ratio = r.pl ? r.w / r.pl : 0; }); var primary = function (r) { return byRatio ? Math.round(r.ratio * 1e6) + r.w : byPts ? r.pts : bySets ? r.sw : r.gw; };
+    var byPts = L.rank_by === "points"; rows.forEach(function (r) { r.pts = r.w * (L.points_win || 0) + r.d * (L.points_draw || 0) + r.l * (L.points_loss || 0); }); var byRatio = L.rank_by === "ratio"; rows.forEach(function (r) { r.ratio = r.pl ? r.w / r.pl : 0; }); var T = L._tie; var primary = function (r) { if (T && !byRatio && !byPts) return -(T[r.p.id] || {}).main_rank || 0; return byRatio ? Math.round(r.ratio * 1e6) + r.w : byPts ? r.pts : bySets ? r.sw : r.gw; };
     rows.sort(function (a, b) { return primary(b) - primary(a); });
     var out = [], i = 0;
     while (i < rows.length) {
@@ -95,11 +95,21 @@
       if (grp.length > 1) {
         var ids = grp.map(function (r) { return r.p.id; }), H = {}; ids.forEach(function (x) { H[x] = 0; });
         done.forEach(function (m) { if (H[m.a_id] == null || H[m.b_id] == null) return; var w = matchWinner(L, m); if (w === "a") H[m.a_id]++; else if (w === "b") H[m.b_id]++; });
-        grp.sort(function (a, b) { return bySets ? ((b.sw - b.sl) - (a.sw - a.sl)) || ((b.gw - b.gl) - (a.gw - a.gl)) || (b.gw - a.gw) || (H[b.p.id] - H[a.p.id]) : (H[b.p.id] - H[a.p.id]) || ((b.gw - b.gl) - (a.gw - a.gl)) || ((b.sw - b.sl) - (a.sw - a.sl)); });
+        grp.sort(function (a, b) { if (T) { var td = ((T[a.p.id] || {}).tie_rank || 0) - ((T[b.p.id] || {}).tie_rank || 0), hd = H[b.p.id] - H[a.p.id]; return bySets ? td || hd : hd || td; } return bySets ? ((b.sw - b.sl) - (a.sw - a.sl)) || ((b.gw - b.gl) - (a.gw - a.gl)) || (b.gw - a.gw) || (H[b.p.id] - H[a.p.id]) : (H[b.p.id] - H[a.p.id]) || ((b.gw - b.gl) - (a.gw - a.gl)) || ((b.sw - b.sl) - (a.sw - a.sl)); });
       }
       out = out.concat(grp); i = j;
     }
     return out.filter(function (r) { return !r.wd; }).concat(out.filter(function (r) { return r.wd; }));
+  }
+
+  // When scores are masked the database sends only who won, plus this tie-break order.
+  async function tieOrder(L) {
+    var seen = (await sb.rpc("site_participants", { p_leagues: [L.id] })).data || [];
+    var mgr = !!ME.id && (L.created_by === ME.id || ME.exec || ME.admin || ME.tm || isDev());
+    var player = !!ME.id && seen.some(function (p) { return p.user_id === ME.id; });
+    if (!scoresHidden(L) && !(L.players_only_details && !mgr && !player)) return;
+    var r = await sb.rpc("site_tie_order", { p_league: L.id }), T = {};
+    (r.data || []).forEach(function (x) { T[x.participant_id] = x; }); L._tie = T;
   }
 
   // ------------------------------------------------------------ start / routing
@@ -114,17 +124,19 @@
 
   async function viewList() {
     var root = $("lg"); root.innerHTML = '<div class="box">Loading…</div>';
-    var r = await sb.from("leagues").select("*").order("created_at", { ascending: false });
+    var r = await sb.rpc("site_leagues");
     if (r.error) { root.innerHTML = '<div class="box">Leagues could not be loaded right now.</div>'; return; }
     var all = r.data || [], ids = all.map(function (l) { return l.id; });
-    var pc = ids.length ? (await sb.from("league_participants").select("league_id").in("league_id", ids)).data || [] : [], cnt = {}; pc.forEach(function (x) { cnt[x.league_id] = (cnt[x.league_id] || 0) + 1; });
+    var pc = ids.length ? (await sb.rpc("site_participants", { p_leagues: ids })).data || [] : [], cnt = {}; pc.forEach(function (x) { cnt[x.league_id] = (cnt[x.league_id] || 0) + 1; });
     var fin = all.filter(function (l) { return l.status === "finished"; }), winners = {};
-    if (fin.length) { var fids = fin.map(function (l) { return l.id; }), P = (await sb.from("league_participants").select("*").in("league_id", fids)).data || [], M = (await sb.from("league_matches").select("*").in("league_id", fids)).data || [];
+    if (fin.length) { var fids = fin.map(function (l) { return l.id; }), P = (await sb.rpc("site_participants", { p_leagues: fids })).data || [], M = (await sb.rpc("site_matches", { p_leagues: fids })).data || [];
+      await Promise.all(fin.filter(function (l) { return l.hide_scores || l.players_only_details; }).map(tieOrder));
       fin.forEach(function (l) { var st = standings(l, P.filter(function (p) { return p.league_id === l.id; }), M.filter(function (m) { return m.league_id === l.id; })); if (st[0]) winners[l.id] = st[0].p.name; }); }
     var locked = all.filter(function (l) { return l.players_only; }), okLocked = {};
     if (locked.length) {
-      if (ME.id) await Promise.all(locked.map(function (l) { return sb.rpc("league_claim_my_player", { p_league: l.id }); }));
-      var lp = (await sb.from("league_participants").select("league_id,user_id").in("league_id", locked.map(function (l) { return l.id; }))).data || [];
+      if (ME.id) { var got = await Promise.all(locked.map(function (l) { return sb.rpc("league_claim_my_player", { p_league: l.id }); }));
+        if (got.some(function (x) { return x.data > 0; })) return viewList(); }
+      var lp = (await sb.rpc("site_participants", { p_leagues: locked.map(function (l) { return l.id; }) })).data || [];
       locked.forEach(function (l) { okLocked[l.id] = !!ME.id && (l.created_by === ME.id || ME.exec || ME.admin || ME.tm || ME.email === "saulestoo@gmail.com" || lp.some(function (x) { return x.league_id === l.id && x.user_id === ME.id; })); });
     }
     var vis = all.filter(function (l) { return l.approval === "approved" || l.created_by === ME.id || ME.exec || ME.admin; }), pending = vis.filter(function (l) { return l.approval === "pending"; });
@@ -247,10 +259,11 @@
   // ------------------------------------------------------------ one league
   async function viewLeague(id) {
     var root = $("lg"); root.innerHTML = '<div class="box">Loading…</div>';
-    var L = (await sb.from("leagues").select("*").eq("id", id).maybeSingle()).data;
-    if (!L) { root.innerHTML = '<div class="box"><b>League not found.</b><div class="acts"><button onclick="location.hash=\'\'">← All leagues</button></div></div>'; return; }
     if (ME.id) await sb.rpc("league_claim_my_player", { p_league: id });
-    var P = (await sb.from("league_participants").select("*").eq("league_id", id).order("seed")).data || [], M = (await sb.from("league_matches").select("*").eq("league_id", id).order("round").order("due_at", { nullsFirst: false }).order("id")).data || [];
+    var L = ((await sb.rpc("site_leagues")).data || []).filter(function (l) { return l.id === id; })[0];
+    if (!L) { root.innerHTML = '<div class="box"><b>League not found.</b><div class="acts"><button onclick="location.hash=\'\'">← All leagues</button></div></div>'; return; }
+    var P = (await sb.rpc("site_participants", { p_leagues: [id] })).data || [], M = (await sb.rpc("site_matches", { p_leagues: [id] })).data || [];
+    if (L.hide_scores || L.players_only_details) await tieOrder(L);
     var can = !!ME.id && (L.created_by === ME.id || ME.exec || ME.admin || ME.tm || ME.email === "saulestoo@gmail.com"), name = {}; P.forEach(function (p) { name[p.id] = p.name; });
     var CT = {}, GL = null;
     if (ME.id) { var ctr = await sb.rpc("league_my_contacts", { p_league: id }); (ctr.data || []).forEach(function (c) { CT[c.match_id] = c; }); var glr = await sb.rpc("league_group_link", { p_league: id }); GL = glr.data || null; }
@@ -293,7 +306,8 @@
       '<div style="margin-top:6px"><b>Scoring:</b> ' + h(scoringLine(L)) + ". " + (L.rank_by === "points" || L.rank_by === "ratio" ? rankText(L, tennis) : tennis ? "Ranked by " + (bySets ? "sets won, then game difference" : "games won, then head-to-head and game difference") + "." : "Ranked by total games won, then head-to-head and game difference.") + "</div>" +
       (L.description ? '<p style="margin:8px 0 0;white-space:pre-line">' + h(L.description) + "</p>" : "") + (L.rules && L.show_rules !== false ? '<p class="muted" style="margin:8px 0 0;white-space:pre-line">' + h(L.rules) + "</p>" : "") + "</div>";
     if (L.approval === "pending" && (ME.exec || ME.admin)) html += '<div class="box" style="border-color:#f0d28a;background:#fffdf3"><b>This official league is waiting for approval.</b><div class="acts"><button class="go" id="appr">Approve</button><button class="no" id="rej">Reject</button></div></div>';
-    if (L.status === "finished" && st.length >= 3) html += '<div class="podium"><div class="p2">🥈<br>' + h(st[1].p.name) + "<small>" + (bySets ? st[1].sw + " sets" : st[1].gw + " games") + '</small></div><div class="p1">🏆<br>' + h(st[0].p.name) + "<small>" + (bySets ? st[0].sw + " sets" : st[0].gw + " games") + '</small></div><div class="p3">🥉<br>' + h(st[2].p.name) + "<small>" + (bySets ? st[2].sw + " sets" : st[2].gw + " games") + "</small></div></div>";
+    var tally = function (r) { return scoresHidden(L) || L._tie ? r.w + " won" : bySets ? r.sw + " sets" : r.gw + " games"; };
+    if (L.status === "finished" && st.length >= 3) html += '<div class="podium"><div class="p2">🥈<br>' + h(st[1].p.name) + "<small>" + tally(st[1]) + '</small></div><div class="p1">🏆<br>' + h(st[0].p.name) + "<small>" + tally(st[0]) + '</small></div><div class="p3">🥉<br>' + h(st[2].p.name) + "<small>" + tally(st[2]) + "</small></div></div>";
     if (open && L.approval === "approved") html += '<div class="box"><b>Join this league</b>' + (ME.id ? (mine ? '<div class="muted">You are entered ✓</div>' : '<div class="g2" style="margin-top:6px"><input id="j-name" value="' + h(L.participant_type === "pairs" ? ME.name + " & " : ME.name) + '" placeholder="' + (L.participant_type === "pairs" ? "You & your partner" : "Your name") + '"><button class="btn btn-primary" id="join">Enter</button></div>') : '<div><a class="btn btn-primary" href="auth.html">Sign in to enter</a></div>') + "</div>";
     var dls = []; if (L.format === "swiss") { var maxR = Math.max(L.swiss_rounds || 0, M.reduce(function (a, m) { return Math.max(a, m.round); }, 0)); for (var rr = 1; rr <= maxR; rr++) { var ds = M.filter(function (m) { return m.round === rr && m.due_at; }).map(function (m) { return +new Date(m.due_at); }); dls.push({ r: rr, d: ds.length ? new Date(Math.max.apply(null, ds)) : L.round_deadlines && L.round_deadlines[rr] ? new Date(L.round_deadlines[rr]) : null }); } }
     if (dls.some(function (x) { return x.d; })) html += '<div class="box"><h3 style="margin:0 0 6px">Round deadlines</h3><div class="muted small">' + dls.map(function (x) { return '<span style="display:inline-block;margin:0 16px 4px 0"><b>Round ' + x.r + "</b> " + (x.d ? x.d.toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" }) : "to be announced") + "</span>"; }).join("") + "</div></div>";
@@ -332,7 +346,7 @@
         return (hideSg ? '<label class="muted small" style="display:flex;gap:6px;align-items:center;margin:0 0 6px"><input type="checkbox" id="tb-sg" style="width:auto"> Show sets and games</label>' : "") + '<style>table.st.hide-sg .sg{display:none}table.st.cmp{border-collapse:separate;border-spacing:0}table.st.cmp th,table.st.cmp td{white-space:nowrap}table.st.cmp th:nth-child(2),table.st.cmp td:nth-child(2){position:sticky;left:0;z-index:1;background:#fff;box-shadow:1px 0 0 #e1e8d6}table.st.cmp thead th:nth-child(2){background:#eef6d9;z-index:2}table.st.cmp tr[data-wd] td:nth-child(2){background:#f1f1ee}</style><div style="overflow:auto"><table class="st cmp' + (hideSg ? " hide-sg" : "") + '"><thead><tr>' + cols.map(function (c) { return c.h; }).join("") + "</tr></thead><tbody>" + st.map(function (r, i) { return '<tr data-hist="' + r.p.id + '"' + (r.wd ? " data-wd" : "") + ' style="cursor:pointer' + (r.wd ? ";color:#8a8a8a;background:#f1f1ee" : "") + '" class="' + (i === 0 && L.status === "finished" ? "top" : "") + '">' + cols.map(function (c) { return c.c(r, i); }).join("") + "</tr>"; }).join("") + "</tbody></table></div>"; })() + '<div class="muted small" style="margin-top:6px">P = matches played, W/D/L = matches won, drawn, lost' + (tennis ? ", Sets = sets won–lost" : "") + ", Games = games won–lost, +/− = game difference" + (usePts ? ", Pts = points" : "") + (roundsDone.length ? ", R1 to R" + roundsDone[roundsDone.length - 1] + " = points after each round (green = won that round)" : "") + ", Form = last 5 results (newest on the right). Only confirmed scores count." + (showDetail ? " Tap a player to see their match history below. " : " ") + (L.rank_by === "points" || L.rank_by === "ratio" ? rankText(L, tennis) : bySets ? "Ranked by sets won; ties by set difference, game difference, games won, then head-to-head." : "Ranked by games won; ties by head-to-head, game difference" + (tennis ? ", then set difference" : "") + ".") + "</div>" : '<div class="muted">Nobody has entered yet.</div>') + "</div>";
     } else html += '<div class="box"><h3 style="margin:0 0 8px">Entered (' + P.length + ')</h3>' + (P.map(function (p) { return h(p.name); }).join(" · ") || "Nobody yet.") + "</div>";
     var cutAt = html.length;
-    if (L.format !== "knockout" && P.length >= 3 && M.some(function (m) { return m.status === "confirmed" || m.status === "walkover"; })) {
+    if (!scoresHidden(L) && L.format !== "knockout" && P.length >= 3 && M.some(function (m) { return m.status === "confirmed" || m.status === "walkover"; })) {
       var cell = {}; M.forEach(function (m) { if (!(m.status === "confirmed" || m.status === "walkover") || !m.b_id) return; cell[m.a_id + ">" + m.b_id] = m.a_games; cell[m.b_id + ">" + m.a_id] = m.b_games; });
       html += '<div class="box"><h3 style="margin:0 0 8px">Results grid</h3><div class="xt"><table><thead><tr><th></th>' + st.map(function (c, i) { return "<th>" + (i + 1) + "</th>"; }).join("") + "<th>Games won</th></tr></thead><tbody>" + st.map(function (r, i) { var tot = 0; var cells = st.map(function (c, j) { if (i === j) return '<td class="d"></td>'; var v = cell[r.p.id + ">" + c.p.id]; if (v == null) return "<td>·</td>"; tot += v; return '<td class="' + (v > (cell[c.p.id + ">" + r.p.id] || 0) ? "w" : "") + '">' + v + "</td>"; }).join(""); return "<tr><th>" + (i + 1) + " " + h(r.p.name) + "</th>" + cells + '<td class="t">' + tot + "</td></tr>"; }).join("") + '</tbody></table></div><div class="muted small" style="margin-top:6px">Each cell is the games the row player won against that column. Green = won the match.</div></div>';
     }

@@ -51,7 +51,7 @@
 
   if (!window.sb) return;
   // ---- the league banner (only its picture is shown, never its details)
-  window.sb.from("leagues").select("id,name,image_url,players_only,approval,status").eq("approval", "approved").in("status", ["open", "in_progress"]).not("image_url", "is", null).order("created_at", { ascending: false }).limit(1).then(function (r) {
+  window.sb.rpc("site_leagues").select("id,name,image_url,players_only,approval,status").eq("approval", "approved").in("status", ["open", "in_progress"]).not("image_url", "is", null).order("created_at", { ascending: false }).limit(1).then(function (r) {
     var l = r && r.data && r.data[0]; if (!l) return; var el = $("hb-leagues");
     el.className = "hb-slide hb-leagues hasimg"; el.href = "leagues.html";
     el.innerHTML = '<img src="' + h(l.image_url) + '" alt="' + (l.players_only ? "Tournament" : h(l.name)) + '" loading="lazy">';
