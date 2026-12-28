@@ -9,7 +9,7 @@
   document.head.appendChild(css);
   var today = new Date().toISOString().slice(0, 10);
   Promise.all([
-    sb.rpc("site_leagues").select("id,name,kind,status").eq("approval", "approved").in("status", ["open", "in_progress"]).order("created_at", { ascending: false }).limit(4),
+    sb.rpc("site_leagues").select("id,name,kind,status,created_at").eq("approval", "approved").in("status", ["open", "in_progress"]).order("created_at", { ascending: false }).limit(4),
     sb.from("club_events").select("title,starts_at").eq("is_public", true).gte("starts_at", new Date().toISOString()).order("starts_at").limit(1),
     sb.from("fundraisers").select("title,event_date").eq("is_active", true).eq("kind", "one_day").eq("status", "active").gte("event_date", today).order("event_date").limit(1),
   ]).then(function (r) {
