@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   var sb = window.sb; if (!sb || document.getElementById("kr-league-banner")) return;
-  var path = location.pathname.split("/").pop() || "index.html"; if (path !== "index.html" && path !== "auth.html" && path !== "") return;
+  var path = location.pathname.split("/").pop() || "index.html"; if (path !== "auth.html") return;
   var h = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
   var css = document.createElement("style");
   css.textContent = "#kr-league-banner{background:linear-gradient(120deg,#1f3d1a,#2f6a22);color:#fff;border-radius:16px;padding:14px 16px;margin:14px auto;max-width:1100px;display:flex;gap:14px;align-items:center;flex-wrap:wrap;box-shadow:0 8px 22px rgba(31,61,26,.25);font:15px/1.4 system-ui,sans-serif}#kr-league-banner .ic{font-size:2rem}#kr-league-banner .tx{flex:1;min-width:220px}#kr-league-banner b{font-size:1.02rem}#kr-league-banner .ls{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}#kr-league-banner .ls a{background:rgba(255,255,255,.14);color:#fff;text-decoration:none;border-radius:99px;padding:4px 11px;font-size:.78rem;font-weight:700}#kr-league-banner .ls a small{opacity:.8;font-weight:500}#kr-league-banner .nx{font-size:.82rem;opacity:.9;margin-top:6px}#kr-league-banner .bt{display:flex;gap:8px;flex-wrap:wrap}#kr-league-banner .bt a{border-radius:99px;padding:9px 16px;font-weight:800;font-size:.85rem;text-decoration:none}#kr-league-banner .b1{background:#D4A017;color:#1a1200}#kr-league-banner .b2{background:rgba(255,255,255,.16);color:#fff}";

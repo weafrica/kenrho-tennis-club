@@ -15,6 +15,32 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <link rel="stylesheet" href="css/styles.css" />
 <link rel="stylesheet" href="css/home-hub.css" />
+<style>
+.js-views body > section:not(#hub), .js-views header.hero, .js-views .seam { display: none; }
+.js-views[data-view] #hub { display: none; }
+.js-views:not([data-view]) body { background: #14170f; }
+.js-views section[id] { scroll-margin-top: 90px; }
+.js-views[data-view="about"] :is(header.hero, .seam, #about, #booking, #programmes),
+.js-views[data-view="membership"] #membership,
+.js-views[data-view="news"] #news,
+.js-views[data-view="gallery"] #gallery,
+.js-views[data-view="contact"] #contact { display: block; }
+</style>
+<script>
+(function () {
+  var root = document.documentElement, map = { about: "about", booking: "about", programmes: "about", membership: "membership", news: "news", gallery: "gallery", contact: "contact" };
+  root.classList.add("js-views");
+  function show() {
+    var v = map[location.hash.slice(1)];
+    if (v) root.setAttribute("data-view", v); else root.removeAttribute("data-view");
+    var menu = document.getElementById("nav-links"); if (menu) menu.classList.remove("open");
+    window.scrollTo(0, 0);
+  }
+  show();
+  addEventListener("hashchange", show);
+  addEventListener("load", function () { if (map[location.hash.slice(1)]) window.scrollTo(0, 0); });
+})();
+</script>
 </head>
 <body class="has-hub">
 
@@ -25,15 +51,15 @@
       <span>KenRho Park</span>
     </a>
     <div class="nav-links" id="nav-links">
-      <a href="#about">About</a>
-      <a href="#membership">Membership</a>
+      <a href="#hub">Home</a>
       <a href="https://kenrho.vercel.app/reservations" class="nav-reserve">Reserve a court</a>
-      <a href="#programmes">Programmes</a>
-      <a href="shop.html">Shop</a>
-      <a href="coach.html">Coaching</a>
       <a href="leagues.html">Leagues</a>
       <a href="calendar.html">Calendar</a>
+      <a href="shop.html">Shop</a>
+      <a href="coach.html">Coaching</a>
       <a href="fundraiser.html">Fundraiser</a>
+      <a href="#about">About</a>
+      <a href="#membership">Membership</a>
       <a href="#news">News</a>
       <a href="#gallery">Gallery</a>
       <a href="#contact">Contact</a>
@@ -87,33 +113,30 @@
     </div>
 
     <div class="hub-tiles" aria-label="Quick links">
-      <a class="tile t-main" href="https://kenrho.vercel.app/reservations"><span class="ti" aria-hidden="true">&#127934;</span><b>Reserve</b><small>Book a court</small></a>
       <a class="tile" href="leagues.html"><span class="nw">LIVE</span><span class="ti" aria-hidden="true">&#127942;</span><b>Leagues</b><small>Tables &amp; fixtures</small></a>
       <a class="tile" href="calendar.html"><span class="ti" aria-hidden="true">&#128197;</span><b>Calendar</b><small>Events &amp; matches</small></a>
       <a class="tile" href="shop.html"><span class="ti" aria-hidden="true">&#128717;&#65039;</span><b>Shop</b><small>Kit &amp; balls</small></a>
       <a class="tile" href="coach.html"><span class="ti" aria-hidden="true">&#127891;</span><b>Coaching</b><small>Lessons</small></a>
       <a class="tile" href="fundraiser.html"><span class="ti" aria-hidden="true">&#128154;</span><b>Fundraiser</b><small>Support the club</small></a>
       <a class="tile" id="tile-member" href="#membership"><span class="ti" aria-hidden="true">&#129706;</span><b>Membership</b><small>Fees &amp; joining</small></a>
-      <a class="tile" href="#news"><span class="ti" aria-hidden="true">&#128227;</span><b>News</b><small>From the committee</small></a>
-      <a class="tile" href="#contact"><span class="ti" aria-hidden="true">&#128222;</span><b>Contact</b><small>Talk to us</small></a>
     </div>
 
     <div class="hub-widgets">
+      <div class="hw">
+        <h4>Coming up</h4>
+        <ul id="hw-events"><li><div class="tt">Loading&hellip;</div></li></ul>
+        <div style="margin-top:12px"><a class="hub-btn ghost" href="calendar.html">Open the calendar</a></div>
+      </div>
       <div class="hw">
         <h4>Today at the club</h4>
         <div class="hw-open" id="hw-open"><span class="lamp"></span><div><div class="big" id="hw-open-big">Courts open</div><div class="sub" id="hw-open-sub">Open 6am to 6pm</div></div></div>
         <div class="sub" style="margin-top:10px" id="hw-social">Social tennis every Saturday and Sunday from 7:30am.</div>
       </div>
-      <div class="hw">
+      <div class="hw" hidden>
         <h4 id="hw-season-t">Season</h4>
         <div class="big" id="hw-season-p">0%</div>
         <div class="sub">of the season played. A new season starts every 1 January.</div>
         <div class="xp"><i id="hw-xp"></i></div>
-      </div>
-      <div class="hw" style="grid-column:1/-1">
-        <h4>Coming up</h4>
-        <ul id="hw-events"><li><div class="tt">Loading&hellip;</div></li></ul>
-        <div style="margin-top:12px"><a class="hub-btn ghost" href="calendar.html">Open the calendar</a></div>
       </div>
     </div>
 
