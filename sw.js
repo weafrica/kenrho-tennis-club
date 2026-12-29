@@ -1,7 +1,7 @@
 // KenRho Park Tennis Club — service worker
 // Bump this version whenever any cached file changes, so old caches are
 // dropped and clients pick up the new files.
-const CACHE_NAME = "kenrho-shell-v24";
+const CACHE_NAME = "kenrho-shell-v25";
 
 const SHELL_FILES = [
   "index.html",
