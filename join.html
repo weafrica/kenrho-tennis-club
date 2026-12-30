@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Join — KenRho Park Tennis Club</title>
+<meta name="description" content="Coaching at KenRho Park Tennis Club — private and group lessons, junior development and more." />
+<link rel="icon" type="image/png" sizes="32x32" href="icons/kr-favicon-32.png" />
+<link rel="apple-touch-icon" sizes="180x180" href="icons/kr-apple-180.png" />
+<link rel="manifest" href="manifest.webmanifest" />
+<meta name="theme-color" content="#1f3d1a" />
+<link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+<nav class="nav">
+  <div class="wrap">
+    <a class="nav-brand" href="index.html"><img src="assets/logo-mark.png" alt="KenRho Park Tennis Club crest" /><span>KenRho Park</span></a>
+    <div class="nav-links" id="nav-links">
+      <a href="index.html#about">About</a>
+      <a href="index.html#membership">Membership</a>
+      <a href="coach.html">Coaching</a>
+      <a href="shop.html">Shop</a>
+      <a href="index.html#news">News</a>
+      <a href="index.html#contact">Contact</a>
+      <a href="auth.html" class="btn btn-primary btn-sm">Member login</a>
+    </div>
+    <button class="nav-toggle" aria-label="Menu">&#9776;</button>
+  </div>
+</nav>
+
+<section><div class="wrap" style="max-width:640px">
+<div class="section-head"><h1>Join the club</h1></div>
+<div id="signin" class="card" hidden><p>Sign in first so your form reaches the secretary.</p><p><a class="btn btn-primary" id="signin-link" href="auth.html">Sign in</a></p></div>
+<form id="join" class="card" hidden>
+<label>First name<input name="first" type="text" required /></label><label>Surname<input name="surname" type="text" required /></label><label>Date of birth<input name="dob" type="date" required /></label><label>Residential address<input name="address" type="text" required /></label><label>Postal code<input name="postal" type="text" required /></label><label>Phone number<input name="phone" type="tel" required /></label><label>Email address<input name="email" type="email" required /></label><label>Previous tennis club (if any)<input name="club" type="text" /></label><label>Tennis level<select name="level" required><option value="">Choose…</option><option>Beginner</option><option>Intermediate</option><option>Advanced</option></select></label><label>Played league?<select name="league" required><option value="">Choose…</option><option>Yes</option><option>No</option></select></label><label>Membership<select name="category" required><option value="">Choose…</option><option>League player</option><option>Junior</option><option>Social</option><option>Family</option><option>Pensioner</option></select></label><label>Photo permission (club social media)<select name="photo" required><option value="">Choose…</option><option>I give permission</option><option>I do not give permission</option></select></label><label>Place<input name="place" type="text" required /></label>
+<p class="muted small">I apply for membership of KenRho Park Tennis Club and confirm that I have read the club’s rules on the clubhouse notice board. I will abide by them and by the municipal by-laws of Rhodes Park.</p>
+<label>Signature (draw with your finger; a parent or guardian signs for under 18s)<canvas id="sig" width="600" height="180" style="display:block;width:100%;border:1px solid #999;border-radius:8px;background:#fff;touch-action:none"></canvas></label>
+<p><button type="button" class="btn btn-outline btn-sm" id="clear">Clear signature</button></p>
+<p><button class="btn btn-primary">Send to the secretary</button></p><p id="msg" role="status"></p>
+</form>
+<div id="list"></div>
+</div></section>
+<style>#join label{display:block;font-weight:600;margin-bottom:12px}#join input,#join select{display:block;width:100%;box-sizing:border-box;padding:10px;font:inherit;margin-top:4px}</style>
+
+<footer>
+  <div class="wrap">
+    <div><div class="nav-brand" style="margin-bottom:10px;"><img src="assets/logo-mark.png" alt="" style="height:34px;width:34px;" /><span style="font-family:var(--font-display);font-size:1.2rem;">KenRho Park</span></div></div>
+    <div><p><a href="index.html">Home</a></p><p><a href="shop.html">Club shop</a></p><p><a href="auth.html">Member login</a></p></div>
+  </div>
+  <div class="wrap foot-small">&copy; <span id="year"></span> KenRho Park Tennis Club. All rights reserved.</div>
+</footer>
+<script>document.getElementById('year').textContent = new Date().getFullYear();</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/config.js"></script>
+<script src="js/supabaseClient.js"></script>
+<script src="js/site.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+<script src="js/join.js"></script>
+<script src="js/kr-boost.js" defer></script>
+<script src="js/pwa.js"></script>
+</body>
+</html>

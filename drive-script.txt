@@ -1,0 +1,10 @@
+// Paste into script.google.com while signed in as the club's Google account.
+// Deploy > New deployment > Web app. Execute as: Me. Who has access: Anyone.
+function doPost(e) {
+  var d = JSON.parse(e.postData.contents);
+  if (d.secret !== "b9735cc3347af4f0b45eddc580ab64361802ee8a3669052a") return ContentService.createTextOutput("no");
+  var name = "KenRho membership forms", it = DriveApp.getFoldersByName(name);
+  var folder = it.hasNext() ? it.next() : DriveApp.createFolder(name);
+  folder.createFile(Utilities.newBlob(Utilities.base64Decode(d.pdf), "application/pdf", d.name));
+  return ContentService.createTextOutput("ok");
+}
