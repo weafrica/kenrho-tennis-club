@@ -65,6 +65,23 @@
     });
   }
 
+  // officers choose the Drive folder that receives new forms
+  async function folders() {
+    var officer = (await sb.rpc("is_executive")).data || (await sb.rpc("is_site_admin")).data;
+    if (!officer) return;
+    var sel = $("folder"), msg = $("drive-msg"); $("drive").hidden = false;
+    var r = (await sb.functions.invoke("save-to-drive", { body: { action: "folders" } })).data;
+    if (!r || !r.connected) { msg.textContent = "Google Drive is not connected yet."; return; }
+    sel.add(new Option("KenRho membership forms (default)", ""));
+    r.folders.forEach(function (f) { sel.add(new Option(f.name, f.id)); });
+    sel.value = r.current || ""; sel.hidden = false; msg.textContent = "";
+    sel.onchange = async function () {
+      msg.textContent = "Saving…";
+      var s = await sb.functions.invoke("save-to-drive", { body: { action: "set", folder: sel.value || null, folderName: sel.options[sel.selectedIndex].text } });
+      msg.textContent = s.data && s.data.ok ? "Saved. New forms go to this folder." : "Could not save the folder.";
+    };
+  }
+
   (async function () {
     var s = (await sb.auth.getSession()).data.session;
     if (!s) {
@@ -72,6 +89,6 @@
       $("signin-link").onclick = function () { try { localStorage.setItem("kr-signin-intent", JSON.stringify({ as: "guest", back: location.href, t: Date.now() })); } catch (e) {} };
       return;
     }
-    uid = s.user.id; form.hidden = false; form.email.value = s.user.email || ""; list();
+    uid = s.user.id; form.hidden = false; form.email.value = s.user.email || ""; list(); folders();
   })();
 })();
