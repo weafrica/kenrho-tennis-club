@@ -1,0 +1,20 @@
+// Paste into script.google.com while signed in as the club's Google account.
+// Deploy > New deployment > Web app. Execute as: Me. Who has access: Anyone.
+function doPost(e) {
+  var d = JSON.parse(e.postData.contents);
+  if (d.secret !== "b9735cc3347af4f0b45eddc580ab64361802ee8a3669052a") return ContentService.createTextOutput("no");
+  if (d.action === "folders") {
+    var list = [], all = DriveApp.getFolders();
+    while (all.hasNext() && list.length < 300) { var f = all.next(); list.push({ id: f.getId(), name: f.getName() }); }
+    list.sort(function (a, b) { return a.name.localeCompare(b.name); });
+    return ContentService.createTextOutput(JSON.stringify(list));
+  }
+  var folder;
+  if (d.folder) folder = DriveApp.getFolderById(d.folder);
+  else {
+    var name = "KenRho membership forms", it = DriveApp.getFoldersByName(name);
+    folder = it.hasNext() ? it.next() : DriveApp.createFolder(name);
+  }
+  folder.createFile(Utilities.newBlob(Utilities.base64Decode(d.pdf), "application/pdf", d.name));
+  return ContentService.createTextOutput("ok");
+}
