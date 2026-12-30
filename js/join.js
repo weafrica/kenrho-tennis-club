@@ -70,8 +70,20 @@
     var officer = (await sb.rpc("is_executive")).data || (await sb.rpc("is_site_admin")).data;
     if (!officer) return;
     var sel = $("folder"), msg = $("drive-msg"); $("drive").hidden = false;
+    if (location.hash === "#drive") $("drive").scrollIntoView();
+    var call = async function (body) { return (await sb.functions.invoke("save-to-drive", { body: body })).data; };
+    $("copy").onclick = async function () {
+      var r = await call({ action: "script" }); if (!r || !r.script) return alert("Could not get the script. Try again.");
+      try { await navigator.clipboard.writeText(r.script); this.textContent = "Copied"; }
+      catch (e) { $("code").hidden = false; $("code").value = r.script; $("code").select(); }
+    };
+    $("do-connect").onclick = async function () {
+      msg.textContent = "Connecting…";
+      var r = await call({ action: "connect", link: $("link").value });
+      if (r && r.ok) location.reload(); else msg.textContent = (r && r.why) || "Could not connect. Try again.";
+    };
     var r = (await sb.functions.invoke("save-to-drive", { body: { action: "folders" } })).data;
-    if (!r || !r.connected) { msg.textContent = "Google Drive is not connected yet."; return; }
+    if (!r || !r.connected) { msg.textContent = "Google Drive is not connected yet. Follow the steps below."; $("connect").open = true; return; }
     sel.add(new Option("KenRho membership forms (default)", ""));
     r.folders.forEach(function (f) { sel.add(new Option(f.name, f.id)); });
     sel.value = r.current || ""; sel.hidden = false; msg.textContent = "";

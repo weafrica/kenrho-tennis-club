@@ -39,8 +39,20 @@
 <p><button type="button" class="btn btn-outline btn-sm" id="clear">Clear signature</button></p>
 <p><button class="btn btn-primary">Send to the secretary</button></p><p id="msg" role="status"></p>
 </form>
-<div id="drive" class="card" hidden><h2>Google Drive folder</h2><p class="muted small">New forms are saved into this folder.</p>
-<select id="folder" style="width:100%;padding:10px;font:inherit" hidden></select><p id="drive-msg" role="status">Checking Google Drive…</p></div>
+<div id="drive" class="card" hidden style="margin-top:16px"><h2>Secretary: Google Drive folder</h2>
+<p class="muted small">Every new form is saved on this page and copied to the chosen Drive folder. To come back here: open your Dashboard and tap “Membership forms”.</p>
+<select id="folder" style="width:100%;padding:10px;font:inherit" hidden></select><p id="drive-msg" role="status">Checking Google Drive…</p>
+<p class="muted small">New folder? Create it in Google Drive, then reload this page.</p>
+<details id="connect"><summary><b>Connect or change the Google account</b></summary>
+<ol>
+<li>Tap <b>Copy the script</b>.<br><button type="button" class="btn btn-outline btn-sm" id="copy">Copy the script</button></li>
+<li>Sign in to <a href="https://script.google.com" target="_blank" rel="noopener">script.google.com</a> with the club’s Google account and start a <b>New project</b>.</li>
+<li>Delete what is there, paste, and tap Save.</li>
+<li>Tap <b>Deploy → New deployment → Web app</b>. Set “Execute as: Me” and “Who has access: Anyone”. Allow access to Drive.</li>
+<li>Copy the web app link (it ends in /exec), paste it here and tap Connect.<br><input id="link" placeholder="https://script.google.com/…/exec" style="width:100%;box-sizing:border-box;padding:10px;font:inherit;margin:6px 0" /><button type="button" class="btn btn-primary btn-sm" id="do-connect">Connect</button></li>
+</ol>
+<p class="muted small">Keep the script private. Do not send it to anyone or add it to the website files.</p>
+<textarea id="code" readonly hidden rows="6" style="width:100%"></textarea></details></div>
 <div id="list"></div>
 </div></section>
 <style>#join label{display:block;font-weight:600;margin-bottom:12px}#join input,#join select{display:block;width:100%;box-sizing:border-box;padding:10px;font:inherit;margin-top:4px}</style>

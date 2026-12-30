@@ -40,7 +40,7 @@
     calendar: ["What is happening at the club?", ["Tap “Calendar” to see events and matches.", "“Coming up” on the home page shows the next ones."], ["Open calendar", "calendar.html"], "events dates social schedule"],
     lessons: ["How do I get tennis lessons?", ["Tap “Coaching”.", "Choose a coach and tap “WhatsApp” or “Email” to arrange a time."], ["See the coaches", "coach.html"], "coach lesson junior training learn"],
     coachAdmin: ["How do I add or remove a coach?", ["Open “Coaching” and tap “Add a coach”, then “Save”.", "Tap “Edit” on the card to add pictures and the coach's sign-in email.", "Use “Move to past coaches” when a coach leaves."], ["Open Coaching", "coach.html"], "past coach"],
-    forms: ["Where are the new membership forms?", ["Open the “Join” page while signed in as an officer or admin.", "Under “Forms sent”, tap “Download”.", "To choose where copies go, pick a folder under “Google Drive folder”."], ["Open the forms", "join.html"], "secretary applications drive folder download"],
+    forms: ["Where are the new membership forms?", ["Sign in as secretary and open your Dashboard.", "Tap “Membership forms”.", "Under “Forms sent”, tap “Download”.", "Under “Secretary: Google Drive folder”, pick a folder or follow the steps to connect Google Drive."], ["Open the forms", "join.html#drive"], "secretary applications drive folder download connect google"],
   };
   var PAGE = {
     "index.html": ["join", "book", "leagues"], "": ["join", "book", "leagues"], "join.html": ["join", "signin", "forms"], "leagues.html": ["scores", "result", "leagues"],

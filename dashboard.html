@@ -31,6 +31,7 @@
 </div>
 
 <main class="app-main">
+<p id="forms-link" hidden style="max-width:1100px;margin:12px auto;padding:0 16px"><a class="btn btn-primary" href="join.html#drive">📄 Membership forms</a></p>
   <div class="wrap">
 
     <div id="status-banner" class="alert hidden"></div>
@@ -189,5 +190,10 @@
 <script src="js/support-widget.js"></script>
 <script src="js/pwa.js"></script>
 <script src="js/kr-boost.js" defer></script>
+<script>
+(function () { var sb = window.sb; if (!sb) return;
+  Promise.all([sb.rpc("is_executive"), sb.rpc("is_site_admin")]).then(function (r) { if (r[0].data || r[1].data) document.getElementById("forms-link").hidden = false; });
+})();
+</script>
 </body>
 </html>
